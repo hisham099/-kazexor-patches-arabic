@@ -172,8 +172,9 @@ public final class InstagramSettingsDialog {
                         "WCAG 2.1 AA contrast across Dark/AMOLED/Light while preserving FLAG_SECURE & PBKDF2 PIN Lock",
                         "Full Instagram X0R suite: Ghost Mode, Ad Blocker, HD Media Downloader & 24h Focus Lock"
                 };
+        String localizedAppName = InstagramI18n.isArabic() ? "إنستغرام X0R" : "Instagram X0R";
         return new AuroraTokens.BrandSpec(
-                "Instagram X0R",
+                localizedAppName,
                 vi ? "Aurora X0R • 100% không cần Root" : "Aurora X0R • 100% Non-Root",
                 BuildConfig.BUNDLE_VERSION,
                 hostVer,
