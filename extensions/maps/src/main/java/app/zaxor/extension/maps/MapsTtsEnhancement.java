@@ -22,7 +22,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Navigation TTS Reliability & Warmup helper:
- * 1. Pre-binds the active TTS engine (System default when SYSTEM_VOICE is enabled, else
+ * 1. Pre-binds the active TTS engine (System default when TTS_SYSTEM_ENGINE is enabled, else
  *    Google TTS if installed) once on MapsActivity launch so the first turn-by-turn spoken
  *    directions never drop or stutter on cold start.
  * 2. Runtime gate for preferring synthesized street-name speech over generic canned clips
@@ -60,7 +60,7 @@ public final class MapsTtsEnhancement {
                 return;
             }
             final Locale locale = activity.getResources().getConfiguration().getLocales().get(0);
-            final boolean useSystemEngine = ZaxorMapsPrefs.SYSTEM_VOICE;
+            final boolean useSystemEngine = ZaxorMapsPrefs.TTS_SYSTEM_ENGINE;
             Thread t = new Thread(() -> bindEngine(appCtx, locale, useSystemEngine), "ZaxorTtsWarmup");
             t.setDaemon(true);
             t.setPriority(Thread.MIN_PRIORITY);

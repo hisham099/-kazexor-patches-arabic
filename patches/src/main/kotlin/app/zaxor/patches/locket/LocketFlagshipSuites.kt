@@ -7,7 +7,7 @@
  * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // patches/src/main/kotlin/app/zaxor/patches/locket/LocketFlagshipSuites.kt
-// Kotlin / Morphe Patcher 2.7 (JVM 11, Android API 26) / Curated 18-suite Locket Flagship catalog (consolidated from 132, 0 feature loss)
+// Kotlin / Morphe Patcher 2.7 (JVM 11, Android API 26) / Curated 18-suite Locket Flagship catalog (consolidated from 133, 0 feature loss)
 
 package app.zaxor.patches.locket
 
@@ -37,6 +37,7 @@ import app.zaxor.patches.locket.camera.fasterPhotoFallbackPatch
 import app.zaxor.patches.locket.camera.fixWeatherLocationOverlaysPatch
 import app.zaxor.patches.locket.camera.forceJpegUploadsPatch
 import app.zaxor.patches.locket.camera.forceSilentShutterPatch
+import app.zaxor.patches.locket.camera.galleryPhotoUploadPatch
 import app.zaxor.patches.locket.camera.granularCaptionFiltersPatch
 import app.zaxor.patches.locket.camera.halfFrameDiptychPatch
 import app.zaxor.patches.locket.camera.highContrastCameraHudPatch
@@ -151,7 +152,7 @@ import app.zaxor.patches.locket.widget.widgetProAndEncryptedBackupPatch
 /**
  * Curated 15 composed Locket Widget Flagship Suites (plus 3 standalone patches:
  * App icon studio (35 icons), Custom app name, Disable Play Store auto-updates = 18 total).
- * Consolidates all 132 Locket patches with zero feature loss and zero external name collisions.
+ * Consolidates all 133 Locket patches with zero feature loss and zero external name collisions.
  */
 
 @Suppress("unused")
@@ -201,7 +202,7 @@ val locketProCameraEngineSuitePatch = patch(
 @Suppress("unused")
 val locketOpticalControlsSuitePatch = patch(
     name = "Optical Pro, Zoom & Hardware Controls",
-    description = "[14 Features] • Always-Visible Zoom Button • Interactive 0.5x–5x Zoom Bar • Optical Zoom Tap Stops • Pro EV Exposure & Focus Ring • Night Low-Light Boost • Camera Brightness Boost • Soft-Box Selfie Screen Flash • Continuous Hold-to-Torch LED • Composition Grid • Virtual Horizon & Sensor HUD • High-Contrast Outdoor HUD • Volume-Key Zoom & 1–60s Self-Timer • Bluetooth/Shake Shutter • On-Viewfinder Video Mic Mute",
+    description = "[15 Features] • Always-Visible Zoom Button • Interactive 0.5x–5x Zoom Bar • Optical Zoom Tap Stops • Pro EV Exposure & Focus Ring • Night Low-Light Boost • Camera Brightness Boost • Soft-Box Selfie Screen Flash • Continuous Hold-to-Torch LED • Gallery Still-Photo Upload & Flash-to-Gallery Button Swap • Composition Grid • Virtual Horizon & Sensor HUD • High-Contrast Outdoor HUD • Volume-Key Zoom & 1–60s Self-Timer • Bluetooth/Shake Shutter • On-Viewfinder Video Mic Mute",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
@@ -215,6 +216,7 @@ val locketOpticalControlsSuitePatch = patch(
         cameraBrightnessBoostPatch,
         selfieScreenFlashPatch,
         alwaysOnTorchPatch,
+        galleryPhotoUploadPatch,
         cameraGridOverlayPatch,
         virtualHorizonAndProHudPatch,
         highContrastCameraHudPatch,

@@ -56,6 +56,10 @@ public final class PhotosSettings {
     public static final String KEY_VIDEO_START_MUTED = "photos_video_start_muted";
     public static final String KEY_VIDEO_HOLD_2X = "photos_video_hold_2x";
     public static final String KEY_VIDEO_AUTO_LANDSCAPE = "photos_video_auto_landscape";
+    public static final String KEY_HEADPHONE_AUTO_PAUSE = "photos_headphone_auto_pause";
+    public static final String KEY_VIDEO_LOUDNESS_MB = "photos_video_loudness_mb";
+    public static final String KEY_VIEWER_ORIENTATION_LOCK = "photos_viewer_orientation_lock";
+    public static final String KEY_GRAYSCALE_VIEWING = "photos_grayscale_viewing";
     public static final String KEY_DECOY_PIN_HASH = "photos_decoy_pin_hash";
     public static final String KEY_PIN_AUDIT_LOG = "photos_pin_audit_log";
     public static final String KEY_HIDDEN_NAV_TABS = "photos_hidden_nav_tabs";
@@ -99,6 +103,8 @@ public final class PhotosSettings {
             KEY_PILL_Y,
             KEY_VIDEO_BACKUP_CAP_MB,
             KEY_VIDEO_SPEED_X100,
+            KEY_VIDEO_LOUDNESS_MB,
+            KEY_VIEWER_ORIENTATION_LOCK,
             KEY_BACKUP_MIN_BATTERY_PCT,
             KEY_CAST_GUARD_MODE,
             KEY_SCREENSHOT_EXPIRE_DAYS
@@ -127,6 +133,8 @@ public final class PhotosSettings {
         bools.add(KEY_VIDEO_START_MUTED);
         bools.add(KEY_VIDEO_HOLD_2X);
         bools.add(KEY_VIDEO_AUTO_LANDSCAPE);
+        bools.add(KEY_HEADPHONE_AUTO_PAUSE);
+        bools.add(KEY_GRAYSCALE_VIEWING);
         bools.add(KEY_BACKUP_CHARGING_ONLY);
         bools.add(KEY_BACKUP_BLOCK_METERED_ROAMING);
         bools.add(KEY_GEO_AUTO_STAMP);
@@ -516,6 +524,58 @@ public final class PhotosSettings {
         SharedPreferences sp = prefs;
         if (sp != null) {
             sp.edit().putBoolean(KEY_VIDEO_AUTO_LANDSCAPE, enabled).apply();
+        }
+    }
+
+    public static boolean isHeadphoneAutoPauseEnabled() {
+        SharedPreferences sp = prefs;
+        return sp != null && sp.getBoolean(KEY_HEADPHONE_AUTO_PAUSE, false);
+    }
+
+    public static void setHeadphoneAutoPauseEnabled(boolean enabled) {
+        SharedPreferences sp = prefs;
+        if (sp != null) {
+            sp.edit().putBoolean(KEY_HEADPHONE_AUTO_PAUSE, enabled).apply();
+        }
+    }
+
+    /** Session-local video loudness boost in millibels (0 = OFF, up to +800 mB). */
+    public static int getVideoLoudnessBoostMb() {
+        SharedPreferences sp = prefs;
+        int raw = sp != null ? sp.getInt(KEY_VIDEO_LOUDNESS_MB, 0) : 0;
+        return clamp(raw, 0, 800);
+    }
+
+    public static void setVideoLoudnessBoostMb(int mb) {
+        SharedPreferences sp = prefs;
+        if (sp != null) {
+            sp.edit().putInt(KEY_VIDEO_LOUDNESS_MB, clamp(mb, 0, 800)).apply();
+        }
+    }
+
+    /** Viewer orientation lock: 0 = Auto, 1 = Portrait, 2 = Landscape, 3 = Sensor Landscape. */
+    public static int getViewerOrientationLockMode() {
+        SharedPreferences sp = prefs;
+        int raw = sp != null ? sp.getInt(KEY_VIEWER_ORIENTATION_LOCK, 0) : 0;
+        return clamp(raw, 0, 3);
+    }
+
+    public static void setViewerOrientationLockMode(int mode) {
+        SharedPreferences sp = prefs;
+        if (sp != null) {
+            sp.edit().putInt(KEY_VIEWER_ORIENTATION_LOCK, clamp(mode, 0, 3)).apply();
+        }
+    }
+
+    public static boolean isGrayscaleViewingEnabled() {
+        SharedPreferences sp = prefs;
+        return sp != null && sp.getBoolean(KEY_GRAYSCALE_VIEWING, false);
+    }
+
+    public static void setGrayscaleViewingEnabled(boolean enabled) {
+        SharedPreferences sp = prefs;
+        if (sp != null) {
+            sp.edit().putBoolean(KEY_GRAYSCALE_VIEWING, enabled).apply();
         }
     }
 
@@ -937,6 +997,8 @@ public final class PhotosSettings {
                             else if (KEY_DIMMER_INTENSITY_PCT.equals(k)) n = clamp(n, 0, 65);
                             else if (KEY_PILL_X.equals(k) || KEY_PILL_Y.equals(k)) n = clamp(n, 0, 10000);
                             else if (KEY_VIDEO_SPEED_X100.equals(k)) n = clamp(n, 50, 200);
+                            else if (KEY_VIDEO_LOUDNESS_MB.equals(k)) n = clamp(n, 0, 800);
+                            else if (KEY_VIEWER_ORIENTATION_LOCK.equals(k)) n = clamp(n, 0, 3);
                             else if (KEY_VIDEO_BACKUP_CAP_MB.equals(k)) n = n < 0 ? -1 : Math.min(n, 10_240);
                             else if (KEY_BACKUP_MIN_BATTERY_PCT.equals(k)) n = clamp(n, 0, 90);
                             else if (KEY_CAST_GUARD_MODE.equals(k)) n = n == 0 ? 0 : 1;

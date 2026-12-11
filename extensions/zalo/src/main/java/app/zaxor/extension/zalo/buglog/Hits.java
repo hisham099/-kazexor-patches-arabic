@@ -581,4 +581,8 @@ public final class Hits {
     public static void oledNightDimmer() {
         ZaxorLog.hit(Patch.OLED_NIGHT_DIMMER);
     }
+
+    public static void recalledMessageVault() {
+        ZaxorLog.hit(Patch.RECALLED_MESSAGE_VAULT);
+    }
 }

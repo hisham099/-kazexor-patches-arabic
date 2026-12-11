@@ -147,39 +147,57 @@ val mapsCleanRoomClonePackagePatch = patch(
 }
 
 // ---------------------------------------------------------------------------
-// 2. Clean-Room GmsCore / MicroG-RE Compatibility Bridge (Opt-In)
+// 2. Clean-Room GmsCore / MicroG-RE & Original MicroG ROM Bridge (Opt-In)
 // ---------------------------------------------------------------------------
+private val microgVariantOption = stringOption(
+    key = "microgVariant",
+    default = "microg_re",
+    values = mapOf(
+        "MicroG-RE / ReVanced GmsCore (Non-Root Side-by-Side)" to "microg_re",
+        "Original MicroG ROM (Signature-Spoofing ROMs)" to "original_microg",
+    ),
+    title = "MicroG runtime variant",
+    description = "Choose MicroG-RE (app.revanced.android.gms) for standard non-root phones, or Original MicroG (com.google.android.gms) on signature-spoofing custom ROMs.",
+    required = true,
+) { it in setOf("microg_re", "original_microg") }
+
 @Suppress("unused")
 val mapsCleanRoomMicrogBridgePatch = patch(
     name = "Maps X0R GmsCore / MicroG-RE Compatibility Bridge",
-    description = "[3 Features] • 100% Clean-Room GMS Package & Content-Authority Router for ReVanced GmsCore / MicroG-RE • Injects Scoped <queries> & MicroG Metadata Without Root • Preserves Non-Root Side-by-Side Compatibility (Opt-in)",
+    description = "[4 Features] • 100% Clean-Room GMS Package & Content-Authority Router for ReVanced GmsCore / MicroG-RE • Supports Original MicroG on Signature-Spoofing Custom ROMs • Injects Scoped <queries> & MicroG Metadata Without Root • Preserves Non-Root Side-by-Side Compatibility (Opt-in)",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_MAPS)
     category(CATEGORY_SYSTEM)
     dependsOn(mapsAuroraHubSuitePatch)
     extendWith(EXTENSION_FILE)
+    microgVariantOption()
 
     execute {
         ensureMapsLifecycleHooked()
-        val exactMap = mapOf(
-            "com.google.android.gms" to MICROG_PKG,
-            "com.google.android.gsf" to "$MICROG_VENDOR.android.gsf",
-            "com.google.android.gsf.login" to "$MICROG_VENDOR.android.gsf.login",
-            "com.google.android.c2dm.intent.REGISTER" to "$MICROG_VENDOR.android.c2dm.intent.REGISTER",
-            "com.google.android.c2dm.intent.REGISTRATION" to "$MICROG_VENDOR.android.c2dm.intent.REGISTRATION",
-            "com.google.android.c2dm.intent.RECEIVE" to "$MICROG_VENDOR.android.c2dm.intent.RECEIVE",
-            "com.google.android.c2dm.permission.SEND" to "$MICROG_VENDOR.android.c2dm.permission.SEND",
-            "com.google.android.gtalkservice.permission.GTALK_SERVICE" to "$MICROG_VENDOR.android.gtalkservice.permission.GTALK_SERVICE",
-        )
-        val uriPrefixes = listOf(
-            "content://com.google.android.gsf.gservices" to "content://$MICROG_VENDOR.android.gsf.gservices",
-            "content://com.google.android.gms." to "content://$MICROG_PKG.",
-        )
+        val originalRomMode = microgVariantOption.value == "original_microg"
+        val targetGmsPkg = if (originalRomMode) "com.google.android.gms" else MICROG_PKG
 
-        MapsPatchKernel.rewriteDexStringLiterals { lit ->
-            exactMap[lit] ?: uriPrefixes.firstOrNull { (oldP, _) -> lit.startsWith(oldP) }
-                ?.let { (oldP, newP) -> newP + lit.substring(oldP.length) }
+        if (!originalRomMode) {
+            val exactMap = mapOf(
+                "com.google.android.gms" to MICROG_PKG,
+                "com.google.android.gsf" to "$MICROG_VENDOR.android.gsf",
+                "com.google.android.gsf.login" to "$MICROG_VENDOR.android.gsf.login",
+                "com.google.android.c2dm.intent.REGISTER" to "$MICROG_VENDOR.android.c2dm.intent.REGISTER",
+                "com.google.android.c2dm.intent.REGISTRATION" to "$MICROG_VENDOR.android.c2dm.intent.REGISTRATION",
+                "com.google.android.c2dm.intent.RECEIVE" to "$MICROG_VENDOR.android.c2dm.intent.RECEIVE",
+                "com.google.android.c2dm.permission.SEND" to "$MICROG_VENDOR.android.c2dm.permission.SEND",
+                "com.google.android.gtalkservice.permission.GTALK_SERVICE" to "$MICROG_VENDOR.android.gtalkservice.permission.GTALK_SERVICE",
+            )
+            val uriPrefixes = listOf(
+                "content://com.google.android.gsf.gservices" to "content://$MICROG_VENDOR.android.gsf.gservices",
+                "content://com.google.android.gms." to "content://$MICROG_PKG.",
+            )
+
+            MapsPatchKernel.rewriteDexStringLiterals { lit ->
+                exactMap[lit] ?: uriPrefixes.firstOrNull { (oldP, _) -> lit.startsWith(oldP) }
+                    ?.let { (oldP, newP) -> newP + lit.substring(oldP.length) }
+            }
         }
 
         document("AndroidManifest.xml").use { manifest ->
@@ -198,19 +216,28 @@ val mapsCleanRoomMicrogBridgePatch = patch(
                 .filter { it.tagName == "package" }
                 .map { it.getAttribute("android:name") }
                 .toSet()
-            if (MICROG_PKG !in queried) {
-                queries.appendChild(manifest.mapsEl("package", "android:name" to MICROG_PKG))
+            if (targetGmsPkg !in queried) {
+                queries.appendChild(manifest.mapsEl("package", "android:name" to targetGmsPkg))
             }
 
             val existingMeta = manifest.allElements("meta-data")
                 .map { it.getAttribute("android:name") }
                 .toSet()
-            if ("$MICROG_VENDOR.MICROG_PACKAGE_NAME" !in existingMeta) {
+            if (!originalRomMode && "$MICROG_VENDOR.MICROG_PACKAGE_NAME" !in existingMeta) {
                 application.appendChild(
                     manifest.mapsEl(
                         "meta-data",
                         "android:name" to "$MICROG_VENDOR.MICROG_PACKAGE_NAME",
                         "android:value" to MICROG_PKG,
+                    ),
+                )
+            }
+            if (originalRomMode && "org.microg.gms.SPOOF_SIGNATURE" !in existingMeta) {
+                application.appendChild(
+                    manifest.mapsEl(
+                        "meta-data",
+                        "android:name" to "org.microg.gms.SPOOF_SIGNATURE",
+                        "android:value" to "true",
                     ),
                 )
             }

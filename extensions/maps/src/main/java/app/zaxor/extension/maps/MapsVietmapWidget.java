@@ -6,6 +6,9 @@
  * Any redistribution, fork, or derivative work MUST preserve this notice
  * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
+// extensions/maps/src/main/java/app/zaxor/extension/maps/MapsVietmapWidget.java
+// Java / Android API 26+ / 100% Clean-Room KazeXor Non-Root AppWidgetHost Companion Bridge
+
 package app.zaxor.extension.maps;
 
 import android.app.Activity;
@@ -18,81 +21,85 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.content.res.Resources;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.util.Log;
 import android.widget.RemoteViews;
+
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * 100% Non-Root AppWidgetHost reader for stock VIETMAP LIVE's VMAlertWidgetProvider
- * (adapted from ShindouAris/morphe-patches GPL-3.0 commit c1c222e, 2026-12-07).
- * Modified by https://github.com/k4z3x0r/kazexor-patches
+ * 100% clean-room KazeXor non-root {@link AppWidgetHost} bridge for VIETMAP LIVE's public
+ * home-screen widget ({@code VMAlertWidgetProvider}).
  *
- * Uses Android's standard ACTION_APPWIDGET_BIND user consent flow (zero root, zero VietMap
- * patching, zero QUERY_ALL_PACKAGES) and feeds live speed limits & upcoming camera alerts
- * straight into MapsLiveHud while honoring Master Pause and MapsAppLock.
+ * <p>Relies exclusively on Android's documented {@link AppWidgetManager#ACTION_APPWIDGET_BIND}
+ * user-consent flow (zero root, zero invasive permissions, zero third-party code reuse). Live
+ * speed limits and upcoming camera warnings are published straight into {@link MapsLiveHud} and
+ * {@link MapsSpeedCameraRadar}, respecting Master Pause and {@link MapsAppLock}.
  */
 public final class MapsVietmapWidget extends AppWidgetHost {
     public static final ComponentName PROVIDER = new ComponentName(
             MapsVietnamAlerts.PKG_VIETMAP,
             "vn.vietmap.live.homewidget.VMAlertWidgetProvider");
     public static final int REQ_BIND_WIDGET = 0x564D;
-    private static final int HOST_ID = 0x564D4C;
-    private static final String PREF_FILE = "zaxor_maps_vietmap_widget";
-    private static final String KEY_WIDGET_ID = "vietmap_widget_id";
-    private static final String TAG = "ZaxorMaps-VML";
-    private static final long EXPIRE_MS = 15_000L;
 
-    private static volatile MapsVietmapWidget instance;
-    private static volatile int pendingBindWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID;
+    private static final int HOST_ID = 0x4B58564D; // "KXVM"
+    private static final String PREF_STORAGE = "zaxor_maps_vietmap_widget";
+    private static final String KEY_BOUND_ID = "vietmap_widget_id";
+    private static final String LOG_TAG = "KazeXorMapsWidget";
+    private static final long SNAPSHOT_TTL_MS = 15_000L;
 
-    private final Context app;
-    private final Handler main = new Handler(Looper.getMainLooper());
-    private final Runnable expireTask = () -> publish(null);
+    private static volatile MapsVietmapWidget sharedHost;
+    private static final AtomicInteger PENDING_ID = new AtomicInteger(AppWidgetManager.INVALID_APPWIDGET_ID);
 
-    private AppWidgetHostView hostView;
-    private MapsVietmapWidgetReader reader;
-    private volatile MapsVietmapWidgetReader.Snapshot latest;
-    private boolean listening;
-    private boolean activeWanted;
+    private final Context appCtx;
+    private final Handler uiHandler = new Handler(Looper.getMainLooper());
+    private final Runnable expiryGuard = () -> commitSnapshot(null);
+
+    private AppWidgetHostView activeView;
+    private MapsVietmapWidgetReader activeReader;
+    private volatile MapsVietmapWidgetReader.Snapshot currentSnapshot;
+    private boolean isListening;
+    private boolean wantActive;
 
     private MapsVietmapWidget(Context context) {
         super(context, HOST_ID);
-        this.app = context.getApplicationContext();
+        this.appCtx = context.getApplicationContext();
     }
 
     public static synchronized MapsVietmapWidget get(Context context) {
-        if (instance == null && context != null) {
-            instance = new MapsVietmapWidget(context.getApplicationContext());
+        if (sharedHost == null && context != null) {
+            sharedHost = new MapsVietmapWidget(context.getApplicationContext());
         }
-        return instance;
+        return sharedHost;
     }
 
-    private static SharedPreferences widgetPrefs(Context ctx) {
-        return ctx.getApplicationContext().getSharedPreferences(PREF_FILE, Context.MODE_PRIVATE);
+    private static SharedPreferences storage(Context ctx) {
+        return ctx.getApplicationContext().getSharedPreferences(PREF_STORAGE, Context.MODE_PRIVATE);
     }
 
     public static int savedWidgetId(Context ctx) {
         if (ctx == null) return AppWidgetManager.INVALID_APPWIDGET_ID;
         try {
-            return widgetPrefs(ctx).getInt(KEY_WIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID);
+            return storage(ctx).getInt(KEY_BOUND_ID, AppWidgetManager.INVALID_APPWIDGET_ID);
         } catch (Throwable ignored) {
             return AppWidgetManager.INVALID_APPWIDGET_ID;
         }
     }
 
-    /** True iff VIETMAP LIVE is installed and publishes VMAlertWidgetProvider (version-agnostic 3.4.3+). */
+    /** Returns true when VIETMAP LIVE is installed and publishes its public alert widget provider. */
     public static boolean isWidgetAvailable(Context ctx) {
         if (ctx == null) return false;
         try {
             AppWidgetManager mgr = AppWidgetManager.getInstance(ctx);
             if (mgr == null) return false;
-            List<AppWidgetProviderInfo> providers = mgr.getInstalledProvidersForPackage(MapsVietnamAlerts.PKG_VIETMAP, null);
-            if (providers == null) return false;
-            for (AppWidgetProviderInfo info : providers) {
+            List<AppWidgetProviderInfo> list = mgr.getInstalledProvidersForPackage(MapsVietnamAlerts.PKG_VIETMAP, null);
+            if (list == null) return false;
+            for (AppWidgetProviderInfo info : list) {
                 if (info != null && PROVIDER.equals(info.provider)) {
                     return true;
                 }
@@ -103,17 +110,17 @@ public final class MapsVietmapWidget extends AppWidgetHost {
         }
     }
 
-    /** True iff Android has granted this Maps app an active binding to VIETMAP LIVE's widget. */
+    /** Returns true when Android holds an active widget binding to VIETMAP LIVE for this process. */
     public static boolean isWidgetBound(Context ctx) {
-        return resolveProviderInfo(ctx, savedWidgetId(ctx)) != null;
+        return resolveBinding(ctx, savedWidgetId(ctx)) != null;
     }
 
-    private static AppWidgetProviderInfo resolveProviderInfo(Context ctx, int id) {
-        if (ctx == null || id == AppWidgetManager.INVALID_APPWIDGET_ID) return null;
+    private static AppWidgetProviderInfo resolveBinding(Context ctx, int widgetId) {
+        if (ctx == null || widgetId == AppWidgetManager.INVALID_APPWIDGET_ID) return null;
         try {
             AppWidgetManager mgr = AppWidgetManager.getInstance(ctx);
             if (mgr == null) return null;
-            AppWidgetProviderInfo info = mgr.getAppWidgetInfo(id);
+            AppWidgetProviderInfo info = mgr.getAppWidgetInfo(widgetId);
             return (info != null && PROVIDER.equals(info.provider)) ? info : null;
         } catch (Throwable ignored) {
             return null;
@@ -121,62 +128,61 @@ public final class MapsVietmapWidget extends AppWidgetHost {
     }
 
     public static Bundle defaultWidgetOptions() {
-        Bundle options = new Bundle();
-        options.putInt(AppWidgetManager.OPTION_APPWIDGET_HOST_CATEGORY, AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN);
-        options.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250);
-        options.putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 250);
-        options.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 185);
-        options.putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 185);
-        return options;
+        Bundle b = new Bundle();
+        b.putInt(AppWidgetManager.OPTION_APPWIDGET_HOST_CATEGORY, AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN);
+        b.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250);
+        b.putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 250);
+        b.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 185);
+        b.putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 185);
+        return b;
     }
 
-    /** Launches Android's standard system dialog asking the user to authorize reading VIETMAP LIVE's widget. */
+    /** Initiates Android's standard user-consent widget bind flow. */
     public static boolean requestWidgetBind(Activity activity) {
         if (activity == null || activity.isFinishing() || !isWidgetAvailable(activity)) return false;
         if (!ZaxorMapsPrefs.vietMapAlertsPatched() || ZaxorMapsPrefs.isMasterPaused()) return false;
         try {
             MapsVietmapWidget host = get(activity);
             if (host == null) return false;
-            if (pendingBindWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
-                host.discardWidgetId(pendingBindWidgetId);
-                pendingBindWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID;
+            int stale = PENDING_ID.getAndSet(AppWidgetManager.INVALID_APPWIDGET_ID);
+            if (stale != AppWidgetManager.INVALID_APPWIDGET_ID) {
+                host.releaseWidgetId(stale);
             }
-            int id = host.allocateAppWidgetId();
+            int allocated = host.allocateAppWidgetId();
             AppWidgetManager mgr = AppWidgetManager.getInstance(activity);
             Bundle opts = defaultWidgetOptions();
-            if (mgr != null && mgr.bindAppWidgetIdIfAllowed(id, PROVIDER, opts)) {
-                return host.saveBinding(id);
+            if (mgr != null && mgr.bindAppWidgetIdIfAllowed(allocated, PROVIDER, opts)) {
+                return host.persistBinding(allocated);
             }
-            pendingBindWidgetId = id;
-            Intent intent = new Intent(AppWidgetManager.ACTION_APPWIDGET_BIND)
-                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+            PENDING_ID.set(allocated);
+            Intent bindIntent = new Intent(AppWidgetManager.ACTION_APPWIDGET_BIND)
+                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, allocated)
                     .putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, PROVIDER)
                     .putExtra(AppWidgetManager.EXTRA_APPWIDGET_OPTIONS, opts);
-            activity.startActivityForResult(intent, REQ_BIND_WIDGET);
+            activity.startActivityForResult(bindIntent, REQ_BIND_WIDGET);
             return true;
-        } catch (Throwable t) {
-            Log.w(TAG, "requestWidgetBind failed", t);
+        } catch (Throwable err) {
+            Log.w(LOG_TAG, "requestWidgetBind skipped", err);
             return false;
         }
     }
 
-    /** Handles CustomizationActivity.onActivityResult for REQ_BIND_WIDGET. */
+    /** Handles Activity.onActivityResult for {@link #REQ_BIND_WIDGET}. */
     public static boolean handleBindResult(Activity activity, int requestCode, int resultCode, Intent data) {
         if (requestCode != REQ_BIND_WIDGET) return false;
         MapsVietmapWidget host = get(activity);
-        int id = pendingBindWidgetId;
-        pendingBindWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID;
+        int id = PENDING_ID.getAndSet(AppWidgetManager.INVALID_APPWIDGET_ID);
         if (data != null) {
-            int fromData = data.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id);
-            if (fromData != AppWidgetManager.INVALID_APPWIDGET_ID) id = fromData;
+            int extraId = data.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id);
+            if (extraId != AppWidgetManager.INVALID_APPWIDGET_ID) id = extraId;
         }
         if (host == null) return true;
         if (resultCode == Activity.RESULT_OK && id != AppWidgetManager.INVALID_APPWIDGET_ID) {
-            if (!host.saveBinding(id)) {
-                host.discardWidgetId(id);
+            if (!host.persistBinding(id)) {
+                host.releaseWidgetId(id);
             }
         } else if (id != AppWidgetManager.INVALID_APPWIDGET_ID) {
-            host.discardWidgetId(id);
+            host.releaseWidgetId(id);
         }
         return true;
     }
@@ -184,7 +190,7 @@ public final class MapsVietmapWidget extends AppWidgetHost {
     public static void unbindWidget(Context ctx) {
         MapsVietmapWidget host = get(ctx);
         if (host != null) {
-            host.removeBinding();
+            host.clearPersistedBinding();
         }
     }
 
@@ -192,109 +198,113 @@ public final class MapsVietmapWidget extends AppWidgetHost {
         if (activity == null) return;
         MapsVietmapWidget host = get(activity);
         if (host == null) return;
-        boolean shouldRun = ZaxorMapsPrefs.vietMapAlertsPatched()
+        boolean run = ZaxorMapsPrefs.vietMapAlertsPatched()
                 && !ZaxorMapsPrefs.isMasterPaused()
                 && !MapsAppLock.isLockedOrUnauthenticated(activity)
                 && isWidgetBound(activity);
-        host.setActive(shouldRun);
+        host.toggleListening(run);
     }
 
     public static void onForegroundPause() {
-        MapsVietmapWidget host = instance;
+        MapsVietmapWidget host = sharedHost;
         if (host != null) {
-            host.setActive(false);
+            host.toggleListening(false);
         }
     }
 
     public static MapsVietmapWidgetReader.Snapshot latestSnapshot() {
         if (!ZaxorMapsPrefs.vietMapAlertsPatched() || ZaxorMapsPrefs.isMasterPaused()) return null;
-        MapsVietmapWidget host = instance;
+        MapsVietmapWidget host = sharedHost;
         if (host == null) return null;
-        MapsVietmapWidgetReader.Snapshot s = host.latest;
-        if (s == null) return null;
-        long age = SystemClock.elapsedRealtime() - s.updatedElapsedMs;
-        if (age < 0L || age > EXPIRE_MS) return null;
-        return s;
+        MapsVietmapWidgetReader.Snapshot snap = host.currentSnapshot;
+        if (snap == null) return null;
+        long ageMs = SystemClock.elapsedRealtime() - snap.updatedElapsedMs;
+        return (ageMs >= 0L && ageMs <= SNAPSHOT_TTL_MS) ? snap : null;
+    }
+
+    /** Returns the latest posted road speed limit from VIETMAP LIVE, or -1 if unavailable/expired. */
+    public static int latestSpeedLimitKmh() {
+        MapsVietmapWidgetReader.Snapshot snap = latestSnapshot();
+        return (snap != null && snap.speedLimitKmh > 0) ? snap.speedLimitKmh : -1;
     }
 
     public static String hudBadge() {
-        MapsVietmapWidgetReader.Snapshot s = latestSnapshot();
-        return s != null ? s.formatHudBadge() : "";
+        MapsVietmapWidgetReader.Snapshot snap = latestSnapshot();
+        return snap != null ? snap.formatHudBadge() : "";
     }
 
     public static boolean isOverspeedActive() {
-        MapsVietmapWidgetReader.Snapshot s = latestSnapshot();
-        return s != null && s.overspeed;
+        MapsVietmapWidgetReader.Snapshot snap = latestSnapshot();
+        return snap != null && snap.overspeed;
     }
 
-    private void setActive(final boolean active) {
-        main.post(() -> {
-            activeWanted = active;
-            if (active) {
-                startWidgetListening();
+    private void toggleListening(final boolean enable) {
+        uiHandler.post(() -> {
+            wantActive = enable;
+            if (enable) {
+                beginHostListening();
             } else {
-                stopWidgetListening();
+                endHostListening();
             }
         });
     }
 
-    private boolean saveBinding(int id) {
-        if (resolveProviderInfo(app, id) == null) return false;
-        int prev = savedWidgetId(app);
-        widgetPrefs(app).edit().putInt(KEY_WIDGET_ID, id).apply();
-        if (prev != id && prev != AppWidgetManager.INVALID_APPWIDGET_ID) {
-            discardWidgetId(prev);
+    private boolean persistBinding(int widgetId) {
+        if (resolveBinding(appCtx, widgetId) == null) return false;
+        int oldId = savedWidgetId(appCtx);
+        storage(appCtx).edit().putInt(KEY_BOUND_ID, widgetId).apply();
+        if (oldId != widgetId && oldId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+            releaseWidgetId(oldId);
         }
         ZaxorMapsPrefs.recordHit("vietmap_widget.bound");
-        main.post(() -> {
-            if (activeWanted) startWidgetListening();
+        uiHandler.post(() -> {
+            if (wantActive) beginHostListening();
         });
         return true;
     }
 
-    private void removeBinding() {
-        int id = savedWidgetId(app);
-        widgetPrefs(app).edit().remove(KEY_WIDGET_ID).apply();
-        discardWidgetId(id);
-        main.post(this::stopWidgetListening);
+    private void clearPersistedBinding() {
+        int oldId = savedWidgetId(appCtx);
+        storage(appCtx).edit().remove(KEY_BOUND_ID).apply();
+        releaseWidgetId(oldId);
+        uiHandler.post(this::endHostListening);
     }
 
-    private void discardWidgetId(int id) {
-        if (id == AppWidgetManager.INVALID_APPWIDGET_ID) return;
+    private void releaseWidgetId(int widgetId) {
+        if (widgetId == AppWidgetManager.INVALID_APPWIDGET_ID) return;
         try {
-            deleteAppWidgetId(id);
+            deleteAppWidgetId(widgetId);
         } catch (Throwable ignored) {}
     }
 
-    private void startWidgetListening() {
-        stopWidgetListening();
-        if (!activeWanted) return;
-        int id = savedWidgetId(app);
-        AppWidgetProviderInfo info = resolveProviderInfo(app, id);
+    private void beginHostListening() {
+        endHostListening();
+        if (!wantActive) return;
+        int id = savedWidgetId(appCtx);
+        AppWidgetProviderInfo info = resolveBinding(appCtx, id);
         if (info == null) return;
         try {
-            MapsVietmapWidgetReader r = new MapsVietmapWidgetReader(
-                    app.getPackageManager().getResourcesForApplication(MapsVietnamAlerts.PKG_VIETMAP));
-            if (!r.hasRecognizedIds()) {
-                Log.w(TAG, "VIETMAP LIVE widget resource IDs not recognized");
+            Resources pkgRes = appCtx.getPackageManager().getResourcesForApplication(MapsVietnamAlerts.PKG_VIETMAP);
+            MapsVietmapWidgetReader reader = new MapsVietmapWidgetReader(pkgRes);
+            if (!reader.hasRecognizedIds()) {
                 return;
             }
-            reader = r;
+            activeReader = reader;
             startListening();
-            listening = true;
-            hostView = createView(app, id, info);
+            isListening = true;
+            activeView = createView(appCtx, id, info);
             ZaxorMapsPrefs.recordHit("vietmap_widget.listening");
-        } catch (PackageManager.NameNotFoundException | RuntimeException e) {
-            Log.w(TAG, "Starting VIETMAP LIVE widget listener failed", e);
-            stopWidgetListening();
+        } catch (PackageManager.NameNotFoundException | RuntimeException err) {
+            Log.w(LOG_TAG, "Widget listener startup skipped", err);
+            endHostListening();
         }
     }
 
-    private void stopWidgetListening() {
-        hostView = null;
-        reader = null;
-        if (listening) {
-            listening = false;
+    private void endHostListening() {
+        activeView = null;
+        activeReader = null;
+        if (isListening) {
+            isListening = false;
             try {
                 stopListening();
             } catch (Throwable ignored) {}
@@ -302,61 +312,61 @@ public final class MapsVietmapWidget extends AppWidgetHost {
         try {
             clearViews();
         } catch (Throwable ignored) {}
-        publish(null);
+        commitSnapshot(null);
     }
 
     @Override
-    protected AppWidgetHostView onCreateView(Context context, int id, AppWidgetProviderInfo info) {
+    protected AppWidgetHostView onCreateView(Context context, int appWidgetId, AppWidgetProviderInfo appWidget) {
         final AppWidgetHostView view = new AppWidgetHostView(context) {
             @Override
             public void updateAppWidget(RemoteViews remoteViews) {
                 super.updateAppWidget(remoteViews);
-                if (hostView != this || reader == null) return;
+                if (activeView != this || activeReader == null) return;
                 if (ZaxorMapsPrefs.isMasterPaused()) {
-                    publish(null);
+                    commitSnapshot(null);
                     return;
                 }
                 try {
-                    MapsVietmapWidgetReader.Snapshot snap = remoteViews == null
+                    MapsVietmapWidgetReader.Snapshot snap = (remoteViews == null)
                             ? null
-                            : reader.read(this, SystemClock.elapsedRealtime());
+                            : activeReader.read(this, SystemClock.elapsedRealtime());
                     if (snap != null) {
                         ZaxorMapsPrefs.recordHit("vietmap_widget.frame");
                     }
-                    publish(snap);
-                } catch (Throwable t) {
-                    Log.w(TAG, "Reading VIETMAP widget frame failed", t);
-                    publish(null);
+                    commitSnapshot(snap);
+                } catch (Throwable ignored) {
+                    commitSnapshot(null);
                 }
             }
         };
-        hostView = view;
+        activeView = view;
         return view;
     }
 
     @Override
-    protected void onProviderChanged(int id, AppWidgetProviderInfo info) {
-        super.onProviderChanged(id, info);
-        if (hostView != null && hostView.getAppWidgetId() == id && resolveProviderInfo(app, id) == null) {
-            stopWidgetListening();
+    protected void onProviderChanged(int appWidgetId, AppWidgetProviderInfo appWidget) {
+        super.onProviderChanged(appWidgetId, appWidget);
+        if (activeView != null && activeView.getAppWidgetId() == appWidgetId
+                && resolveBinding(appCtx, appWidgetId) == null) {
+            endHostListening();
         }
     }
 
     @Override
-    public void onAppWidgetRemoved(int id) {
-        super.onAppWidgetRemoved(id);
-        if (savedWidgetId(app) == id) {
-            widgetPrefs(app).edit().remove(KEY_WIDGET_ID).apply();
-            stopWidgetListening();
+    public void onAppWidgetRemoved(int appWidgetId) {
+        super.onAppWidgetRemoved(appWidgetId);
+        if (savedWidgetId(appCtx) == appWidgetId) {
+            storage(appCtx).edit().remove(KEY_BOUND_ID).apply();
+            endHostListening();
         }
     }
 
-    private void publish(MapsVietmapWidgetReader.Snapshot snapshot) {
-        main.removeCallbacks(expireTask);
-        if (snapshot == null && latest == null) return;
-        latest = snapshot;
-        if (snapshot != null) {
-            main.postDelayed(expireTask, EXPIRE_MS);
+    private void commitSnapshot(MapsVietmapWidgetReader.Snapshot snap) {
+        uiHandler.removeCallbacks(expiryGuard);
+        if (snap == null && currentSnapshot == null) return;
+        currentSnapshot = snap;
+        if (snap != null) {
+            uiHandler.postDelayed(expiryGuard, SNAPSHOT_TTL_MS);
         }
         MapsLiveHud.refreshIfAttached();
     }

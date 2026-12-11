@@ -183,10 +183,10 @@ public final class LiquidGlassNav {
     public static void styleSurface(LiquidGlassView view, Context context, boolean dark, boolean softBlur) {
         if (view == null || context == null) return;
         try {
+            GlassConfig config = GlassConfig.fromPrefs(context);
             if (softBlur) {
-                applySoftBlur(view, dark);
+                applySoftBlurLook(view, context, config, dark);
             } else {
-                GlassConfig config = GlassConfig.fromPrefs(context);
                 applyLook(view, context, config, dark);
                 applyThemeEdge(view, dark);
             }
@@ -370,9 +370,14 @@ public final class LiquidGlassNav {
     /** Blur, lens, saturation, press effect and tint from {@code config}; switches cleanly into Soft Blur. */
     static void applyLook(LiquidGlassView view, Context themed, GlassConfig config, boolean dark) {
         if (ChatScreenGlass.isSoftBlurEnabled(themed)) {
-            applySoftBlur(view, dark);
+            applySoftBlurLook(view, themed, config, dark);
             return;
         }
+        applyPrismLook(view, themed, config, dark);
+    }
+
+    /** Applies full prismatic refraction look regardless of Soft Blur (used by live Customize preview). */
+    static void applyPrismLook(LiquidGlassView view, Context themed, GlassConfig config, boolean dark) {
         view.setBlurOnly(false);
         view.setPressEffect(config.press);
         view.setAdaptiveLens(false);
@@ -383,16 +388,26 @@ public final class LiquidGlassNav {
         applyTint(view, themed, config, dark);
     }
 
+    /** Soft Blur look that preserves user-configured blur, tint translucency, and press feedback. */
+    static void applySoftBlurLook(LiquidGlassView view, Context themed, GlassConfig config, boolean dark) {
+        view.setBlurOnly(true);
+        view.setPressEffect(config.press);
+        view.setAdaptiveLens(false);
+        view.setLensHairline(false);
+        view.setForeground(null);
+        float softBlurDp = Math.max(config.blurDp, 4f);
+        view.setBlurRadius(dpf(view, softBlurDp));
+        view.setLens(0f, 0f, LENS_FALLOFF, 0f);
+        view.setSaturation(115f);
+        view.setSpecular(0f);
+        applyTint(view, themed, config, dark);
+    }
+
     /** Applies dock-specific styling, including Soft Blur elevated pill polish when enabled. */
     private static void applyDockLook(LiquidGlassView view, Context themed, GlassConfig config, boolean dark) {
         applyLook(view, themed, config, dark);
         if (ChatScreenGlass.isSoftBlurEnabled(themed)) {
-            view.setTints(
-                dark ? 0xE52A2D33 : 0xE8E7EAEE,
-                dark ? 0xFF2C2F35 : 0xFFE9ECF0,
-                dark ? 0x66FFFFFF : 0x554A5665
-            );
-            view.setElevation(dark ? 0f : dp(view, 5));
+            view.setElevation(dark ? 0f : dp(view, LIGHT_ELEVATION_DP));
             if (!dark && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 view.setOutlineAmbientShadowColor(0x2D19283A);
                 view.setOutlineSpotShadowColor(0x5019283A);
@@ -890,7 +905,7 @@ public final class LiquidGlassNav {
             this.tab = tab;
             this.pager = pager;
             Resources res = frame.getResources();
-            int dimen = res.getIdentifier("height_tab_main", "dimen", frame.getContext().getPackageName());
+            int dimen = resId(res, frame.getContext(), "height_tab_main", "dimen");
             ViewGroup.LayoutParams params = tab.getLayoutParams();
             // height_tab_main is exactly what onMeasure subtracts; the XML height is the same dimen.
             nativeBarHeight = dimen != 0 ? res.getDimensionPixelSize(dimen)
@@ -1164,7 +1179,7 @@ public final class LiquidGlassNav {
     private static void applyTint(LiquidGlassView view, Context context, GlassConfig config, boolean dark) {
         int color = 0;
         boolean resolved = false;
-        int attr = context.getResources().getIdentifier("BottomNav", "attr", context.getPackageName());
+        int attr = resId(context.getResources(), context, "BottomNav", "attr");
         if (attr != 0) {
             TypedValue value = new TypedValue();
             if (context.getTheme().resolveAttribute(attr, value, true)) {
@@ -1246,12 +1261,16 @@ public final class LiquidGlassNav {
 
     private static int id(View view, String name) {
         Context context = view.getContext();
+        return resId(context.getResources(), context, name, "id");
+    }
+
+    private static int resId(Resources res, Context context, String name, String defType) {
         String pkg = context.getPackageName();
-        int resId = context.getResources().getIdentifier(name, "id", pkg);
-        if (resId == 0 && !"com.zing.zalo".equals(pkg)) {
-            resId = context.getResources().getIdentifier(name, "id", "com.zing.zalo");
+        int id = res.getIdentifier(name, defType, pkg);
+        if (id == 0 && !"com.zing.zalo".equals(pkg)) {
+            id = res.getIdentifier(name, defType, "com.zing.zalo");
         }
-        return resId;
+        return id;
     }
 
     static int dp(View view, int value) {

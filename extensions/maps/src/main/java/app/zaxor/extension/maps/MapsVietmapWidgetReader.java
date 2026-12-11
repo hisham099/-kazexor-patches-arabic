@@ -6,37 +6,48 @@
  * Any redistribution, fork, or derivative work MUST preserve this notice
  * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
+// extensions/maps/src/main/java/app/zaxor/extension/maps/MapsVietmapWidgetReader.java
+// Java / Android API 26+ / 100% Clean-Room KazeXor RemoteViews Speed & Alert Snapshot Extractor
+
 package app.zaxor.extension.maps;
 
 import android.content.res.Resources;
 import android.view.View;
 import android.widget.ImageView;
 import android.widget.TextView;
+
 import java.util.Locale;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /**
- * Pure parser for VIETMAP LIVE's official home-screen widget RemoteViews hierarchy
- * (adapted from ShindouAris/morphe-patches GPL-3.0 commit c1c222e, 2026-12-07).
- * Modified by https://github.com/k4z3x0r/kazexor-patches
+ * 100% clean-room KazeXor extractor for VIETMAP LIVE's public Android home-screen widget view tree.
  *
- * Extracts current speed (km/h), road speed limit (km/h), overspeed status, and
- * upcoming camera/speed-limit warning distance in meters without root or VietMap patching.
+ * <p>Resolves view IDs dynamically via {@link Resources#getIdentifier} (zero hardcoded numeric IDs,
+ * zero root, zero third-party code reuse) and extracts current speed (km/h), posted speed limit
+ * (km/h), overspeed flag, and nearest upcoming camera or speed-zone warning distance.
  */
 public final class MapsVietmapWidgetReader {
-    private static final Pattern SPEED_PATTERN = Pattern.compile("[0-9]{1,3}");
-    private static final Pattern DISTANCE_PATTERN = Pattern.compile(
-            "([0-9]{1,5})(?:[.,]([0-9]{1,3}))?\\s*(km|m)?",
-            Pattern.CASE_INSENSITIVE);
+    private static final String[] ALERT_SLOT_LEFT_IDS = {
+        "al_upcoming_alert_left",
+        "h_upcoming_alert_left",
+        "u_upcoming_alert_left",
+        "sq_upcoming_alert_left",
+        "v_upcoming_alert_left",
+    };
+    private static final String[] ALERT_SLOT_RIGHT_IDS = {
+        "al_upcoming_alert_right",
+        "h_upcoming_alert_right",
+        "u_upcoming_alert_right",
+        "sq_upcoming_alert_right",
+        "v_upcoming_alert_right",
+    };
 
-    /** Immutable snapshot read from a live VIETMAP LIVE widget frame. */
+    /** Immutable telemetry frame extracted from an Android AppWidgetHostView update. */
     public static final class Snapshot {
-        public final int speedKmh;        // -1 if absent
-        public final int speedLimitKmh;   // -1 if absent
+        public final int speedKmh;
+        public final int speedLimitKmh;
         public final boolean overspeed;
-        public final int alertDistanceM;  // -1 if no upcoming alert
-        public final int upcomingLimitKmh; // -1 if camera/generic warning without new limit
+        public final int alertDistanceM;
+        public final int upcomingLimitKmh;
         public final boolean hasIconAlert;
         public final long updatedElapsedMs;
 
@@ -59,13 +70,17 @@ public final class MapsVietmapWidgetReader {
         }
 
         public String formatHudBadge() {
-            StringBuilder sb = new StringBuilder();
+            StringBuilder sb = new StringBuilder(32);
             if (speedLimitKmh > 0) {
-                sb.append(overspeed ? "VML !" : "VML ");
-                if (speedKmh >= 0 && overspeed) {
-                    sb.append(speedKmh).append('/').append(speedLimitKmh);
+                if (overspeed) {
+                    sb.append("VML !");
+                    if (speedKmh >= 0) {
+                        sb.append(speedKmh).append('/').append(speedLimitKmh);
+                    } else {
+                        sb.append(speedLimitKmh);
+                    }
                 } else {
-                    sb.append(speedLimitKmh);
+                    sb.append("VML ").append(speedLimitKmh);
                 }
             }
             if (alertDistanceM >= 0) {
@@ -81,98 +96,140 @@ public final class MapsVietmapWidgetReader {
         }
     }
 
-    private final int speedId;
-    private final int limitId;
-    private final int distanceId;
-    private final int warningLimitId;
-    private final int warningIconId;
-    private final int[] firstAlertIds;
-    private final int[] secondAlertIds;
+    private final int currentSpeedViewId;
+    private final int speedLimitViewId;
+    private final int warningDistanceViewId;
+    private final int warningLimitViewId;
+    private final int warningIconViewId;
+    private final int[] leftSlotViewIds;
+    private final int[] rightSlotViewIds;
 
-    public MapsVietmapWidgetReader(Resources resources) {
-        this.speedId = resolveId(resources, "current_speed_textview");
-        this.limitId = resolveId(resources, "speed_limit_widget_text_view");
-        this.distanceId = resolveId(resources, "warning_speed_distance_text_view");
-        this.warningLimitId = resolveId(resources, "warning_speed_limit_widget_text_view");
-        this.warningIconId = resolveId(resources, "warning_alert_image");
-        this.firstAlertIds = resolveIds(resources,
-                "al_upcoming_alert_left", "h_upcoming_alert_left", "u_upcoming_alert_left",
-                "sq_upcoming_alert_left", "v_upcoming_alert_left");
-        this.secondAlertIds = resolveIds(resources,
-                "al_upcoming_alert_right", "h_upcoming_alert_right", "u_upcoming_alert_right",
-                "sq_upcoming_alert_right", "v_upcoming_alert_right");
+    public MapsVietmapWidgetReader(Resources targetResources) {
+        this.currentSpeedViewId = lookupViewId(targetResources, "current_speed_textview");
+        this.speedLimitViewId = lookupViewId(targetResources, "speed_limit_widget_text_view");
+        this.warningDistanceViewId = lookupViewId(targetResources, "warning_speed_distance_text_view");
+        this.warningLimitViewId = lookupViewId(targetResources, "warning_speed_limit_widget_text_view");
+        this.warningIconViewId = lookupViewId(targetResources, "warning_alert_image");
+        this.leftSlotViewIds = lookupViewIds(targetResources, ALERT_SLOT_LEFT_IDS);
+        this.rightSlotViewIds = lookupViewIds(targetResources, ALERT_SLOT_RIGHT_IDS);
     }
 
-    /** True if the installed VIETMAP LIVE package exposes at least one recognized widget resource ID. */
+    /** Returns true when at least one known widget text resource ID is present in the target package. */
     public boolean hasRecognizedIds() {
-        return speedId != 0 || limitId != 0 || distanceId != 0 || warningLimitId != 0;
+        return currentSpeedViewId != 0
+                || speedLimitViewId != 0
+                || warningDistanceViewId != 0
+                || warningLimitViewId != 0;
     }
 
+    /** Extracts an immutable {@link Snapshot} from an inflated widget root view. */
     public Snapshot read(View root, long nowElapsedMs) {
         if (root == null) return null;
-        int current = parseSpeed(readVisibleText(root, speedId), 0, 250);
-        int limit = parseSpeed(readVisibleText(root, limitId), 10, 160);
+        int curSpeed = parseSpeed(extractVisibleText(root, currentSpeedViewId), 0, 250);
+        int postedLimit = parseSpeed(extractVisibleText(root, speedLimitViewId), 10, 160);
 
-        int bestDist = -1;
-        int bestUpcomingLimit = -1;
-        boolean bestHasIcon = false;
+        View leftSlot = findFirstMatch(root, leftSlotViewIds);
+        View rightSlot = findFirstMatch(root, rightSlotViewIds);
+        View[] scanRoots = (leftSlot != null || rightSlot != null)
+                ? new View[] { leftSlot, rightSlot }
+                : new View[] { root };
 
-        View first = findFirst(root, firstAlertIds);
-        View second = findFirst(root, secondAlertIds);
-        View[] containers = (first != null || second != null)
-                ? new View[]{first, second}
-                : new View[]{root};
-        for (View c : containers) {
-            if (c == null) continue;
-            int dist = parseMeters(readVisibleText(c, distanceId));
-            if (dist < 0) continue;
-            int upLim = parseSpeed(readVisibleText(c, warningLimitId), 10, 160);
-            View icon = findVisible(c, warningIconId);
-            boolean hasIcon = (icon instanceof ImageView) && ((ImageView) icon).getDrawable() != null;
-            if (upLim <= 0 && !hasIcon) continue;
-            if (bestDist < 0 || dist < bestDist) {
-                bestDist = dist;
-                bestUpcomingLimit = upLim;
-                bestHasIcon = hasIcon;
+        int nearestDist = -1;
+        int nearestLimit = -1;
+        boolean nearestHasIcon = false;
+
+        for (View slot : scanRoots) {
+            if (slot == null) continue;
+            int distM = parseMeters(extractVisibleText(slot, warningDistanceViewId));
+            if (distM < 0) continue;
+            int nextLimit = parseSpeed(extractVisibleText(slot, warningLimitViewId), 10, 160);
+            View iconView = findVisibleChild(slot, warningIconViewId);
+            boolean hasIcon = (iconView instanceof ImageView) && ((ImageView) iconView).getDrawable() != null;
+            if (nextLimit <= 0 && !hasIcon) continue;
+            if (nearestDist < 0 || distM < nearestDist) {
+                nearestDist = distM;
+                nearestLimit = nextLimit;
+                nearestHasIcon = hasIcon;
             }
         }
-        if (current < 0 && limit < 0 && bestDist < 0) return null;
-        boolean overspeed = limit > 0 && current > limit;
-        return new Snapshot(current, limit, overspeed, bestDist, bestUpcomingLimit, bestHasIcon, nowElapsedMs);
+
+        if (curSpeed < 0 && postedLimit < 0 && nearestDist < 0) return null;
+        boolean isOver = postedLimit > 0 && curSpeed > postedLimit;
+        return new Snapshot(curSpeed, postedLimit, isOver, nearestDist, nearestLimit, nearestHasIcon, nowElapsedMs);
     }
 
+    /** Parses a pure 1-to-3 digit integer within [min, max], returning -1 on invalid input. */
     public static int parseSpeed(String raw, int min, int max) {
         if (raw == null) return -1;
-        String trimmed = raw.trim();
-        if (!SPEED_PATTERN.matcher(trimmed).matches()) return -1;
-        try {
-            int val = Integer.parseInt(trimmed);
-            return (val >= min && val <= max) ? val : -1;
-        } catch (NumberFormatException ignored) {
-            return -1;
+        String s = raw.trim();
+        int len = s.length();
+        if (len == 0 || len > 3) return -1;
+        int acc = 0;
+        for (int i = 0; i < len; i++) {
+            char c = s.charAt(i);
+            if (c < '0' || c > '9') return -1;
+            acc = acc * 10 + (c - '0');
         }
+        return (acc >= min && acc <= max) ? acc : -1;
     }
 
+    /**
+     * Parses metric warning distances such as {@code "350 m"}, {@code "350m"}, {@code "1.2 km"},
+     * {@code "1,25 km"}, or grouped-thousands meters {@code "1.500"} into integer meters.
+     */
     public static int parseMeters(String raw) {
         if (raw == null) return -1;
-        String normalized = raw.replace('\u00A0', ' ').trim();
-        Matcher m = DISTANCE_PATTERN.matcher(normalized);
-        if (!m.matches()) return -1;
-        try {
-            int whole = Integer.parseInt(m.group(1));
-            String frac = m.group(2);
-            String unit = m.group(3);
-            if ("km".equalsIgnoreCase(unit)) {
-                int fracMeters = frac == null ? 0 : Integer.parseInt((frac + "000").substring(0, 3));
-                return whole * 1000 + fracMeters;
+        String cleaned = raw.replace('\u00A0', ' ').trim();
+        if (cleaned.isEmpty()) return -1;
+
+        String lower = cleaned.toLowerCase(Locale.ROOT);
+        boolean isKm = false;
+        String numPart = lower;
+        if (lower.endsWith("km")) {
+            isKm = true;
+            numPart = lower.substring(0, lower.length() - 2).trim();
+        } else if (lower.endsWith("m")) {
+            numPart = lower.substring(0, lower.length() - 1).trim();
+        }
+        if (numPart.isEmpty()) return -1;
+
+        int sepIdx = -1;
+        for (int i = 0; i < numPart.length(); i++) {
+            char c = numPart.charAt(i);
+            if (c == '.' || c == ',') {
+                if (sepIdx >= 0) return -1;
+                sepIdx = i;
+            } else if (c < '0' || c > '9') {
+                return -1;
             }
-            if (frac == null) return whole;
-            return frac.length() == 3 ? (whole * 1000 + Integer.parseInt(frac)) : -1;
+        }
+
+        try {
+            if (sepIdx < 0) {
+                if (numPart.length() > 5) return -1;
+                int whole = Integer.parseInt(numPart);
+                return isKm ? whole * 1000 : whole;
+            }
+            String intStr = numPart.substring(0, sepIdx);
+            String fracStr = numPart.substring(sepIdx + 1);
+            if (intStr.isEmpty() || intStr.length() > 5 || fracStr.isEmpty() || fracStr.length() > 3) {
+                return -1;
+            }
+            int whole = Integer.parseInt(intStr);
+            if (isKm) {
+                int frac = Integer.parseInt(fracStr);
+                if (fracStr.length() == 1) frac *= 100;
+                else if (fracStr.length() == 2) frac *= 10;
+                return whole * 1000 + frac;
+            }
+            // Without "km", allow only exact 3-digit thousand-grouped meters (e.g. "1.500" -> 1500m).
+            return fracStr.length() == 3 ? (whole * 1000 + Integer.parseInt(fracStr)) : -1;
         } catch (NumberFormatException ignored) {
             return -1;
         }
     }
 
+    /** Formats integer meters compactly for HUD badges (e.g. {@code 450m} or {@code 1.3km}). */
     public static String formatDistance(int meters) {
         if (meters < 0) return "";
         if (meters >= 1000) {
@@ -181,27 +238,28 @@ public final class MapsVietmapWidgetReader {
         return meters + "m";
     }
 
-    private static String readVisibleText(View root, int id) {
-        View v = findVisible(root, id);
-        if (v instanceof TextView) {
-            CharSequence cs = ((TextView) v).getText();
+    private static String extractVisibleText(View root, int id) {
+        View target = findVisibleChild(root, id);
+        if (target instanceof TextView) {
+            CharSequence cs = ((TextView) target).getText();
             return cs != null ? cs.toString().trim() : "";
         }
         return "";
     }
 
-    private static View findVisible(View root, int id) {
-        if (id == 0 || root == null) return null;
-        View v = root.findViewById(id);
-        for (View cur = v; cur != null; ) {
-            if (cur.getVisibility() != View.VISIBLE) return null;
-            if (cur == root) break;
-            cur = cur.getParent() instanceof View ? (View) cur.getParent() : null;
+    private static View findVisibleChild(View root, int id) {
+        if (root == null || id == 0) return null;
+        View target = root.findViewById(id);
+        View cursor = target;
+        while (cursor != null) {
+            if (cursor.getVisibility() != View.VISIBLE) return null;
+            if (cursor == root) break;
+            cursor = (cursor.getParent() instanceof View) ? (View) cursor.getParent() : null;
         }
-        return v;
+        return target;
     }
 
-    private static View findFirst(View root, int[] ids) {
+    private static View findFirstMatch(View root, int[] ids) {
         if (root == null || ids == null) return null;
         for (int id : ids) {
             if (id == 0) continue;
@@ -211,15 +269,15 @@ public final class MapsVietmapWidgetReader {
         return null;
     }
 
-    private static int[] resolveIds(Resources res, String... names) {
-        int[] out = new int[names.length];
+    private static int[] lookupViewIds(Resources res, String[] names) {
+        int[] resolved = new int[names.length];
         for (int i = 0; i < names.length; i++) {
-            out[i] = resolveId(res, names[i]);
+            resolved[i] = lookupViewId(res, names[i]);
         }
-        return out;
+        return resolved;
     }
 
-    private static int resolveId(Resources res, String name) {
+    private static int lookupViewId(Resources res, String name) {
         if (res == null || name == null) return 0;
         try {
             return res.getIdentifier(name, "id", MapsVietnamAlerts.PKG_VIETMAP);

@@ -1339,6 +1339,67 @@ public final class PhotosSettingsDialog extends Dialog {
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             landLp.topMargin = dp(8);
             box.addView(landBtn, landLp);
+
+            TextView noisyBtn = AuroraComponents.makeButton(host, aurora,
+                    PhotosI18n.t("Headphone Disconnect Auto-Pause: " + (PhotosSettings.isHeadphoneAutoPauseEnabled() ? "ON" : "OFF"),
+                            "Tự tạm dừng khi rút tai nghe: " + (PhotosSettings.isHeadphoneAutoPauseEnabled() ? "BẬT" : "TẮT")),
+                    1, v -> {
+                        PhotosSettings.setHeadphoneAutoPauseEnabled(!PhotosSettings.isHeadphoneAutoPauseEnabled());
+                        if (modalRef[0] != null) modalRef[0].dismiss();
+                        rebuildUi();
+                        PhotosRuntime.refreshActiveWindow();
+                    });
+            LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            nlp.topMargin = dp(8);
+            box.addView(noisyBtn, nlp);
+
+            int curBoost = PhotosSettings.getVideoLoudnessBoostMb();
+            TextView loudBtn = AuroraComponents.makeButton(host, aurora,
+                    PhotosI18n.t("Video Loudness Normalizer: " + (curBoost > 0 ? ("+" + curBoost + " mB") : "OFF") + " (Cycle)",
+                            "Kích âm lượng Video nhỏ: " + (curBoost > 0 ? ("+" + curBoost + " mB") : "TẮT") + " (Đổi)"),
+                    1, v -> {
+                        PhotosVideoPlaybackController.cycleNextLoudnessMb();
+                        if (modalRef[0] != null) modalRef[0].dismiss();
+                        rebuildUi();
+                    });
+            LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            llp.topMargin = dp(8);
+            box.addView(loudBtn, llp);
+        }
+
+        if (PhotosSettings.isApplied(PhotosPatchFeature.VIEWER_SWIPE_GESTURES)) {
+            int orientMode = PhotosSettings.getViewerOrientationLockMode();
+            String[] orientLabelsEn = {"Auto", "Portrait", "Landscape", "Sensor Landscape"};
+            String[] orientLabelsVi = {"Tự động", "Khóa dọc", "Khóa ngang", "Ngang cảm biến"};
+            TextView orientBtn = AuroraComponents.makeButton(host, aurora,
+                    PhotosI18n.t("Viewer Orientation Lock: " + orientLabelsEn[orientMode] + " (Cycle)",
+                            "Khóa hướng trình xem ảnh: " + orientLabelsVi[orientMode] + " (Đổi)"),
+                    1, v -> {
+                        PhotosSettings.setViewerOrientationLockMode((orientMode + 1) % 4);
+                        if (modalRef[0] != null) modalRef[0].dismiss();
+                        rebuildUi();
+                        PhotosRuntime.refreshActiveWindow();
+                    });
+            LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            olp.topMargin = dp(8);
+            box.addView(orientBtn, olp);
+
+            TextView grayBtn = AuroraComponents.makeButton(host, aurora,
+                    PhotosI18n.t("Grayscale Monochrome Viewing: " + (PhotosSettings.isGrayscaleViewingEnabled() ? "ON" : "OFF"),
+                            "Chế độ xem đen trắng (Grayscale): " + (PhotosSettings.isGrayscaleViewingEnabled() ? "BẬT" : "TẮT")),
+                    1, v -> {
+                        PhotosSettings.setGrayscaleViewingEnabled(!PhotosSettings.isGrayscaleViewingEnabled());
+                        if (modalRef[0] != null) modalRef[0].dismiss();
+                        rebuildUi();
+                        PhotosRuntime.refreshActiveWindow();
+                    });
+            LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            glp.topMargin = dp(8);
+            box.addView(grayBtn, glp);
         }
 
         if (PhotosSettings.isApplied(PhotosPatchFeature.HIDE_CONFIRM_CAST_BUTTON)) {

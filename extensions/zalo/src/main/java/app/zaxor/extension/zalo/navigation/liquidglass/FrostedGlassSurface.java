@@ -40,9 +40,7 @@ final class FrostedGlassSurface {
         if (canvas == null || !canvas.isHardwareAccelerated()) {
             return false;
         }
-        if (blurPx > 0.05f && !AuroraGraphics.isGpuBlurOperational()) {
-            return false;
-        }
+        float effectiveBlur = (blurPx > 0.05f && !AuroraGraphics.isGpuBlurOperational()) ? 0f : blurPx;
         View source = host.resolveBackdropView();
         int width = host.getWidth();
         int height = host.getHeight();
@@ -50,9 +48,9 @@ final class FrostedGlassSurface {
             return false;
         }
 
-        if (!effectConfigured || Math.abs(blurPx - cachedBlur) > 0.01f || Math.abs(vibrancyPct - cachedVibrancy) > 0.01f) {
-            surfaceNode.setRenderEffect(createBlurVibrancyChain(blurPx, vibrancyPct));
-            cachedBlur = blurPx;
+        if (!effectConfigured || Math.abs(effectiveBlur - cachedBlur) > 0.01f || Math.abs(vibrancyPct - cachedVibrancy) > 0.01f) {
+            surfaceNode.setRenderEffect(createBlurVibrancyChain(effectiveBlur, vibrancyPct));
+            cachedBlur = effectiveBlur;
             cachedVibrancy = vibrancyPct;
             effectConfigured = true;
         }

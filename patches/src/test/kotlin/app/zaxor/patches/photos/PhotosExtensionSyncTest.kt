@@ -324,7 +324,6 @@ class PhotosExtensionSyncTest {
             "de.robv.android.xposed",
             "spoofBuildField",
             "photosSpoofFeaturesPatch",
-            "LoudnessEnhancer",
             "MobileDataDownload",
             "OMX.Exynos.",
             "PhotosToolkit",

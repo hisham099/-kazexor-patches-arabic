@@ -60,6 +60,9 @@ import app.zaxor.extension.zalo.chat.MuteMentionAll;
 import app.zaxor.extension.zalo.chat.OnlineStatus;
 import app.zaxor.extension.zalo.chat.ReactionControls;
 import app.zaxor.extension.zalo.chat.StickerSendGuard;
+import app.zaxor.extension.zalo.chat.ZaloRecalledMessageKeeper;
+import app.zaxor.extension.zalo.chat.ZaloRecalledVaultStore;
+import app.zaxor.extension.zalo.chat.ZaloRecalledVaultStudio;
 import app.zaxor.extension.zalo.extras.ZaxorExtras;
 import app.zaxor.extension.zalo.messages.ChatTags;
 import app.zaxor.extension.zalo.messages.CleanChatList;
@@ -351,6 +354,10 @@ public final class ZaxorSettingsPage {
 
     static final long FEATURE3_OLED_NIGHT_DIMMER = 1L << 3;
 
+    static final long FEATURE3_RECALLED_MESSAGE_VAULT = 1L << 4;
+
+    static final long FEATURE3_CHAT_HEADS = 1L << 5;
+
     static void attach(View root, View anchor, long feature) {
         attach(root, anchor, feature, 0L, 0L);
     }
@@ -468,7 +475,8 @@ public final class ZaxorSettingsPage {
                 | FEATURE2_CLEAN_TEXT_QUICK_COPY | FEATURE2_QUICK_JUMP_PINNED
                 | FEATURE2_COMPACT_STICKER_BAR | FEATURE2_CALL_NETWORK_HUD)) != 0
             || (features3 & (FEATURE3_PHISHING_LINK_GUARD | FEATURE3_CHAT_ENTITY_EXTRACTOR
-                | FEATURE3_IMAGE_OCR)) != 0;
+                | FEATURE3_IMAGE_OCR | FEATURE3_RECALLED_MESSAGE_VAULT
+                | FEATURE3_CHAT_HEADS)) != 0;
         String typingLabel = vietnamese ? "Ẩn trạng thái đang nhập" : "Hide typing status";
         String readLabel = vietnamese ? "Ẩn trạng thái đã xem" : "Hide read receipts";
         String markAsReadLabel = vietnamese ? "Hiện nút Đánh dấu đã xem" : "Show Mark as read button";
@@ -521,6 +529,11 @@ public final class ZaxorSettingsPage {
         if ((features2 & FEATURE2_MINIMAL_TOP_BAR) != 0) {
             RestartPrompt.track(ZaxorPrefs.HIDE_TOP_BAR_QR, prefs.getBoolean(ZaxorPrefs.HIDE_TOP_BAR_QR, false));
             RestartPrompt.track(ZaxorPrefs.HIDE_TOP_BAR_PLUS, prefs.getBoolean(ZaxorPrefs.HIDE_TOP_BAR_PLUS, false));
+        }
+        if ((features3 & FEATURE3_CHAT_HEADS) != 0) {
+            RestartPrompt.track(ZaxorPrefs.USE_LEGACY_MINI_CHAT,
+                ZaxorPrefs.rawBool(context, ZaxorPrefs.USE_LEGACY_MINI_CHAT,
+                    app.zaxor.extension.zalo.chat.ChatHeadAction.DEFAULT_USE_LEGACY_MINI_CHAT));
         }
         Map<String, Object> restartSnapshot = carriedSnapshot != null ? carriedSnapshot : RestartPrompt.snapshot();
         Dialog page = ZaloUi.page(context, SettingsLabel.current(context), darkMode);
@@ -615,6 +628,55 @@ public final class ZaxorSettingsPage {
             ghostSwitchRef[0] = findSwitch(ghostRow);
             ZaloUi.setRowNote(ZaloUi.rowTitle(ghostRow), ghostLabel, ghostNote, darkMode);
             SettingsSearch.tagKeywords(ghostRow, "ghost stealth privacy incognito an danh 1 cham tat ca rieng tu");
+        }
+        if ((features3 & FEATURE3_RECALLED_MESSAGE_VAULT) != 0) {
+            LinearLayout recallGroup = ZaloUi.linkedRows(list, context, darkMode);
+            String recallLabel = vietnamese ? "L\u01b0u tin nh\u1eafn \u0111\u00e3 thu h\u1ed3i" : "Keep recalled messages";
+            String recallNote = vietnamese
+                ? "Gi\u1eef l\u1ea1i tin nh\u1eafn \u0111\u1ebfn (k\u1ec3 c\u1ea3 x\u00f3a h\u00e0ng lo\u1ea1t), hi\u1ec7n nh\u00e3n \u0110\u00e3 thu h\u1ed3i v\u00e0 l\u01b0u c\u1ee5c b\u1ed9 tr\u00ean m\u00e1y"
+                : "Preserves incoming recalled messages (including deferred batches), shows a badge, and logs snapshots on-device";
+            View[] badgeChildRef = { null };
+            View[] logChildRef = { null };
+            boolean recallOn = ZaloRecalledMessageKeeper.isEnabled(context);
+            View recallRow = ZaloUi.toggleRow(recallGroup, context, recallLabel, "shield",
+                recallOn, darkMode, (button, checked) -> {
+                    prefs.edit().putBoolean(ZaxorPrefs.RECALLED_MESSAGE_VAULT, checked).apply();
+                    if (badgeChildRef[0] != null) ZaloUi.setChildRowVisible(list, badgeChildRef[0], checked, true);
+                    if (logChildRef[0] != null) ZaloUi.setChildRowVisible(list, logChildRef[0], checked, true);
+                });
+            ZaloUi.setRowNote(ZaloUi.rowTitle(recallRow), recallLabel, recallNote, darkMode);
+            SettingsSearch.tagKeywords(recallRow, "recall unsend revoke luu tin nhan thu hoi chong thu hoi anti recall");
+
+            String badgeLabel = vietnamese ? "Hi\u1ec7n nh\u00e3n '\u0110\u00e3 thu h\u1ed3i' trong khung chat" : "Show 'Recalled' badge in chat";
+            badgeChildRef[0] = ZaloUi.toggleRow(recallGroup, context, badgeLabel, "info",
+                ZaloRecalledMessageKeeper.isBadgeEnabled(context), darkMode,
+                (button, checked) -> prefs.edit().putBoolean(ZaxorPrefs.RECALLED_MESSAGE_BADGE, checked).apply());
+            badgeChildRef[0].setVisibility(recallOn ? View.VISIBLE : View.GONE);
+            SettingsSearch.tagKeywords(badgeChildRef[0], "recall badge label nhan da thu hoi");
+
+            String logLabel = vietnamese ? "L\u01b0u b\u1ea3n sao v\u00e0o Kho tin thu h\u1ed3i" : "Save snapshots to Recalled Vault";
+            logChildRef[0] = ZaloUi.toggleRow(recallGroup, context, logLabel, "history",
+                ZaloRecalledMessageKeeper.isVaultLoggingEnabled(context), darkMode,
+                (button, checked) -> prefs.edit().putBoolean(ZaxorPrefs.RECALLED_MESSAGE_VAULT_LOG, checked).apply());
+            logChildRef[0].setVisibility(recallOn ? View.VISIBLE : View.GONE);
+            SettingsSearch.tagKeywords(logChildRef[0], "recall vault history kho lich su tin thu hoi");
+
+            String vaultTitle = vietnamese ? "M\u1edf Kho tin \u0111\u00e3 thu h\u1ed3i" : "Open Recalled Message Vault";
+            View vaultRow = ZaloUi.row(context, vaultTitle, ZaloUi.zdsIcon(context, "history", darkMode),
+                true, darkMode, null);
+            Runnable refreshVaultCount = () -> {
+                int cnt = ZaloRecalledVaultStore.count(context);
+                String note = vietnamese
+                    ? (cnt + " m\u1ee5c \u0111\u00e3 l\u01b0u c\u1ee5c b\u1ed9 \u2022 T\u00ecm ki\u1ebfm & xu\u1ea5t TXT/JSON")
+                    : (cnt + " local snapshots \u2022 Search & export TXT/JSON");
+                ZaloUi.setRowNote(ZaloUi.rowTitle(vaultRow), vaultTitle, note, darkMode);
+            };
+            refreshVaultCount.run();
+            vaultRow.setOnClickListener(v -> BiometricLock.guardSensitiveAction(context,
+                vietnamese ? "Kho tin \u0111\u00e3 thu h\u1ed3i" : "Recalled Message Vault",
+                () -> ZaloRecalledVaultStudio.show(context, darkMode, vietnamese, refreshVaultCount)));
+            recallGroup.addView(vaultRow);
+            SettingsSearch.tagKeywords(vaultRow, "recall vault history export kho tin da thu hoi xem lai");
         }
         if ((features & FEATURE_ONLINE_STATUS) != 0) {
             View onlineItem = ZaloUi.toggleRow(list, context, onlineLabel, "user_status",
@@ -1096,7 +1158,40 @@ public final class ZaxorSettingsPage {
             ZaloUi.setRowNote(ZaloUi.rowTitle(row), lbl, note, darkMode);
             SettingsSearch.tagKeywords(row, "high contrast timestamps tuong phan moc thoi gian");
         }
-        if ((features & FEATURE_MINICHAT_BOUNDS_GUARD) != 0) {
+        if ((features3 & FEATURE3_CHAT_HEADS) != 0) {
+            LinearLayout miniChatGroup = ZaloUi.linkedRows(list, context, darkMode);
+            boolean legacyOn = ZaxorPrefs.rawBool(context, ZaxorPrefs.USE_LEGACY_MINI_CHAT,
+                app.zaxor.extension.zalo.chat.ChatHeadAction.DEFAULT_USE_LEGACY_MINI_CHAT);
+            View[] boundsChild = { null };
+            String legacyLbl = vietnamese
+                ? "Dùng bong bóng Mini Chat kiểu cũ (thay Android Bubble)"
+                : "Legacy Zalo Mini Chat heads (instead of Android Bubbles)";
+            String legacyNote = vietnamese
+                ? "Bật để khôi phục bong bóng Mini Chat của Zalo; tắt và khởi động lại để dùng Bong bóng chat gốc của Android"
+                : "On restores Zalo's floating Mini Chat; turn off and restart to use native Android Bubbles";
+            View legacyRow = ZaloUi.toggleRow(miniChatGroup, context, legacyLbl, "chat",
+                legacyOn, darkMode, (b, checked) -> {
+                    prefs.edit().putBoolean(ZaxorPrefs.USE_LEGACY_MINI_CHAT, checked).apply();
+                    RestartPrompt.changed(ZaxorPrefs.USE_LEGACY_MINI_CHAT, checked);
+                    if (boundsChild[0] != null) {
+                        ZaloUi.setChildRowVisible(list, boundsChild[0], checked, true);
+                    }
+                });
+            ZaloUi.setRowNote(ZaloUi.rowTitle(legacyRow), legacyLbl, legacyNote, darkMode);
+            SettingsSearch.tagKeywords(legacyRow, "mini chat bubble android bong bong cu moi chat heads khoi phuc");
+            if ((features & FEATURE_MINICHAT_BOUNDS_GUARD) != 0) {
+                String lbl = vietnamese ? "Chống lệch bong bóng Mini Chat khi xoay màn hình" : "Mini Chat rotation & bounds guard";
+                String note = vietnamese
+                    ? "Tự khóa tọa độ bong bóng Mini Chat trong màn hình sau khi xoay ngang/dọc và dọn sạch khi gỡ cửa sổ"
+                    : "Clamps floating Mini Chat coordinates inside active display bounds on rotation and cleans state on detach";
+                boundsChild[0] = ZaloUi.toggleRow(miniChatGroup, context, lbl, "chat",
+                    prefs.getBoolean(ZaxorPrefs.WAVE_V_MINICHAT_BOUNDS_GUARD, true), darkMode,
+                    (b, checked) -> prefs.edit().putBoolean(ZaxorPrefs.WAVE_V_MINICHAT_BOUNDS_GUARD, checked).apply());
+                ZaloUi.setRowNote(ZaloUi.rowTitle(boundsChild[0]), lbl, note, darkMode);
+                SettingsSearch.tagKeywords(boundsChild[0], "mini chat bounds rotation guard bong bong xoay man hinh");
+                boundsChild[0].setVisibility(legacyOn ? View.VISIBLE : View.GONE);
+            }
+        } else if ((features & FEATURE_MINICHAT_BOUNDS_GUARD) != 0) {
             String lbl = vietnamese ? "Chống lệch bong bóng Mini Chat khi xoay màn hình" : "Mini Chat rotation & bounds guard";
             String note = vietnamese
                 ? "Tự khóa tọa độ bong bóng Mini Chat trong màn hình sau khi xoay ngang/dọc và dọn sạch khi gỡ cửa sổ"
@@ -1425,7 +1520,13 @@ public final class ZaxorSettingsPage {
                 prefs.edit().putBoolean(ZaxorPrefs.LIQUID_GLASS_NAV, checked).apply();
                 liquidGlassChanged[0] = true;
             });
-            customizeItem[0] = addLiquidGlassCustomizeRow(glassGroup, context, darkMode, vietnamese);
+            customizeItem[0] = addLiquidGlassCustomizeRow(glassGroup, context, darkMode, vietnamese, () -> {
+                View softRow = screenGlassChildren[1];
+                if (softRow instanceof ViewGroup) {
+                    boolean softNow = ChatScreenGlass.isSoftBlurEnabled(context);
+                    syncRowSwitch((ViewGroup) softRow, softNow);
+                }
+            });
             customizeItem[0].setVisibility(glassOn ? View.VISIBLE : View.GONE);
 
             String stretchLabel = vietnamese ? "Kính dock co giãn đàn hồi khi chạm" : "Elastic glass stretch on dock touch";
@@ -1467,6 +1568,7 @@ public final class ZaxorSettingsPage {
                     ChatScreenGlass.isSoftBlurEnabled(context), darkMode,
                     (button, checked) -> {
                         prefs.edit().putBoolean(ZaxorPrefs.LIQUID_GLASS_SOFT_BLUR, checked).apply();
+                        app.zaxor.extension.zalo.navigation.LiquidGlassNav.applyConfig(context);
                         ChatScreenGlass.refreshAll(context);
                         InboxFilter.refreshGlassTheme(context);
                     });
@@ -1488,8 +1590,8 @@ public final class ZaxorSettingsPage {
 
                 String bubbleGlassLabel = vietnamese ? "Bong bóng tin nhắn kính mờ (Bubble Glass)" : "Frosted glass chat bubbles";
                 String bubbleGlassNote = vietnamese
-                    ? "Biến khung tin nhắn thành kính mờ viền sáng để hình nền chat xuyên qua dịu mắt (áp dụng tức thì)"
-                    : "Translucent frosted-glass message bubbles with specular rim so custom chat wallpapers shine through";
+                    ? "Biến khung bóng tin nhắn thành kính mờ viền sáng (hiển thị nổi bật trên cả hình nền chat và nền đen AMOLED, không làm mờ avatar; áp dụng tức thì)"
+                    : "Translucent frosted-glass message bubbles with luminous bevel & rim across both wallpapers and pure AMOLED dark themes (never blurs avatars; instant apply)";
                 screenGlassChildren[4] = ZaloUi.toggleRow(glassGroup, context, bubbleGlassLabel, "chat",
                     ChatBubbleGlass.isEnabled(context), darkMode,
                     (button, checked) -> {
@@ -2923,14 +3025,31 @@ public final class ZaxorSettingsPage {
         deleteItem[0].setVisibility(autoSend ? View.VISIBLE : View.GONE);
         options.add(sendGroup);
 
+        boolean showProgress = prefs.getBoolean(ZaxorPrefs.CALL_RECORDING_PROGRESS, true);
+        LinearLayout progressGroup = ZaloUi.linkedRows(list, context, darkMode);
+        View[] postToastItem = { null };
         String progressLabel = vietnamese ? "Hiện tiến trình xử lý bản ghi" : "Show recording progress";
-        View progressRow = ZaloUi.toggleRow(list, context, progressLabel, "info_circle",
-            prefs.getBoolean(ZaxorPrefs.CALL_RECORDING_PROGRESS, true), darkMode,
-            (button, checked) -> prefs.edit().putBoolean(ZaxorPrefs.CALL_RECORDING_PROGRESS, checked).apply());
+        View progressRow = ZaloUi.toggleRow(progressGroup, context, progressLabel, "info_circle",
+            showProgress, darkMode,
+            (button, checked) -> {
+                prefs.edit().putBoolean(ZaxorPrefs.CALL_RECORDING_PROGRESS, checked).apply();
+                if (postToastItem[0] != null) ZaloUi.setChildRowVisible(list, postToastItem[0], !checked, true);
+            });
         ZaloUi.setRowNote(ZaloUi.rowTitle(progressRow), progressLabel, vietnamese
-            ? "Hiện cửa sổ tiến trình khi lưu và gửi bản ghi. Tắt để chỉ hiện thông báo ngắn"
-            : "Popup while a call recording is saved and sent. Off shows the short toasts as before", darkMode);
-        options.add(progressRow);
+            ? "Hiện cửa sổ tiến trình khi lưu và gửi bản ghi. Tắt để ghi âm im lặng (không hiện thông báo nhỏ)"
+            : "Popup while a call recording is saved and sent. Off keeps call recording completely silent", darkMode);
+        SettingsSearch.tagKeywords(progressRow, "call recording progress silent popup thong bao tien trinh ghi am im lang");
+
+        String postToastLabel = vietnamese ? "Hiện thông báo nhỏ (Toast) sau khi ghi âm" : "Show short post-recording toasts";
+        postToastItem[0] = ZaloUi.toggleRow(progressGroup, context, postToastLabel, "notif",
+            prefs.getBoolean(ZaxorPrefs.CALL_RECORDING_POST_TOAST, false), darkMode,
+            (button, checked) -> prefs.edit().putBoolean(ZaxorPrefs.CALL_RECORDING_POST_TOAST, checked).apply());
+        ZaloUi.setRowNote(ZaloUi.rowTitle(postToastItem[0]), postToastLabel, vietnamese
+            ? "Tắt (mặc định): ẩn hoàn toàn thông báo nhỏ khi lưu/chuyển ghi âm. Bật để hiện thông báo ngắn"
+            : "Off (default): suppresses all small save/status toasts. On restores brief Toast notifications", darkMode);
+        SettingsSearch.tagKeywords(postToastItem[0], "call recording toast silent quiet thong bao nho ghi am cuoc goi");
+        postToastItem[0].setVisibility(showProgress ? View.GONE : View.VISIBLE);
+        options.add(progressGroup);
 
         String saveFolderTitle = vietnamese ? "Thư mục lưu bản ghi" : "Recordings folder";
         View saveFolder = ZaloUi.row(context, saveFolderTitle, ZaloUi.zdsIcon(context, "my_documents", darkMode),
@@ -3049,7 +3168,8 @@ public final class ZaxorSettingsPage {
             Patch.MESSAGE_INPUT_LINES, "ZaxorSettingsPage");
     }
 
-    private static View addLiquidGlassCustomizeRow(LinearLayout group, Context context, boolean darkMode, boolean vietnamese) {
+    private static View addLiquidGlassCustomizeRow(LinearLayout group, Context context, boolean darkMode,
+            boolean vietnamese, Runnable onAfterApply) {
         String title = vietnamese ? "Tuỳ chỉnh kính lỏng" : "Customize liquid glass";
         View item = ZaloUi.row(context, title, ZaloUi.zdsIcon(context, "setting", darkMode), true, darkMode, null);
         TextView label = ZaloUi.rowTitle(item);
@@ -3061,11 +3181,30 @@ public final class ZaxorSettingsPage {
                 ZaxorLog.swallowedOnce(Patch.LIQUID_GLASS_NAVIGATION_BAR, "ZaxorSettingsPage", "style note failed", failure);
                 label.setText(title);
             }
+            if (onAfterApply != null) {
+                try {
+                    onAfterApply.run();
+                } catch (RuntimeException ignored) { }
+            }
         };
         updateNote.run();
         item.setOnClickListener(view -> LiquidGlassDialog.show(context, darkMode, vietnamese, updateNote));
         group.addView(item);
         return item;
+    }
+
+    private static void syncRowSwitch(ViewGroup container, boolean checked) {
+        for (int i = 0; i < container.getChildCount(); i++) {
+            View ch = container.getChildAt(i);
+            if (ch instanceof android.widget.CompoundButton) {
+                android.widget.CompoundButton cb = (android.widget.CompoundButton) ch;
+                if (cb.isChecked() != checked) cb.setChecked(checked);
+                return;
+            }
+            if (ch instanceof ViewGroup) {
+                syncRowSwitch((ViewGroup) ch, checked);
+            }
+        }
     }
 
     /**
@@ -3543,10 +3682,10 @@ public final class ZaxorSettingsPage {
 
         String customLabel = vietnamese ? "Thả cảm xúc bằng Emoji bất kỳ" : "Custom Unicode emoji reaction";
         String customNote = vietnamese
-            ? "Thêm nút \"+ Emoji bất kỳ\" trong menu nhấn giữ tin nhắn để thả mọi emoji Unicode bạn thích"
-            : "Adds an \"+ Any emoji\" button to the message long-press reaction bar for any Unicode emoji";
+            ? "Thêm nút \"+ Emoji bất kỳ\" vào cả thanh thả cảm xúc nhanh lẫn menu nhấn giữ tin nhắn"
+            : "Adds an \"+ Any emoji\" pill to both quick reaction popups and message long-press menus";
         View customRow = ZaloUi.toggleRow(group, context, customLabel, "face_smile",
-            !hideBar && prefs.getBoolean(ZaxorPrefs.CUSTOM_EMOJI_REACTION, false), darkMode,
+            !hideBar && prefs.getBoolean(ZaxorPrefs.CUSTOM_EMOJI_REACTION, true), darkMode,
             (button, checked) -> prefs.edit().putBoolean(ZaxorPrefs.CUSTOM_EMOJI_REACTION, checked).apply());
         ZaloUi.setRowNote(ZaloUi.rowTitle(customRow), customLabel, customNote, darkMode);
         SettingsSearch.tagKeywords(customRow, "custom emoji unicode reaction picker bieu tuong cam xuc bat ky");

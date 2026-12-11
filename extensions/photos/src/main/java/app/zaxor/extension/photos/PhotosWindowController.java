@@ -19,6 +19,9 @@ import android.content.IntentFilter;
 import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
 import android.graphics.Color;
+import android.graphics.ColorMatrix;
+import android.graphics.ColorMatrixColorFilter;
+import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
@@ -78,6 +81,8 @@ public final class PhotosWindowController {
     private static final WeakHashMap<Activity, Object> API33_DOUBLE_BACK = new WeakHashMap<>();
     private static final WeakHashMap<Activity, ViewTreeObserver.OnGlobalLayoutListener> HOME_PAGER_OBSERVERS = new WeakHashMap<>();
     private static final WeakHashMap<Activity, Boolean> LAST_VIEWER_OPEN_STATE = new WeakHashMap<>();
+    private static final WeakHashMap<Activity, Integer> OWNED_VIEWER_ORIENTATION = new WeakHashMap<>();
+    private static final Set<View> OWNED_GRAYSCALE_VIEWS = Collections.newSetFromMap(new WeakHashMap<>());
 
     private static volatile long lastBackPressMs;
     private static volatile long lastViewerBackPressMs;
@@ -120,14 +125,98 @@ public final class PhotosWindowController {
             syncDoubleBackExit(activity, isPhotoViewerActivity(activity));
             PhotosViewerGesturesController.attachIfViewer(activity, isViewer);
             PhotosVideoPlaybackController.syncViewerMiniBar(activity, isViewer);
+            PhotosVideoPlaybackController.syncBecomingNoisyReceiver(activity, isViewer);
             PhotosExifHudController.syncViewerHudChip(activity, isViewer);
             PhotosBottomNavController.applyToHomeActivity(activity, isHome && !isViewer);
+            applyViewerOrientationLock(activity, isViewer);
+            applyGrayscaleViewingLayer(activity);
         }
         applyNightDimmer(activity, isViewer);
     }
 
     public static boolean isEmbeddedPhotoViewerOpen() {
         return embeddedViewerOpen;
+    }
+
+    /** Maps Viewer Orientation Lock mode (0..3) to Android ActivityInfo screen orientation. */
+    public static int resolveViewerOrientationFlag(int mode) {
+        switch (mode) {
+            case 1:
+                return ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;
+            case 2:
+                return ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE;
+            case 3:
+                return ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE;
+            default:
+                return ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
+        }
+    }
+
+    public static void applyViewerOrientationLock(Activity activity, boolean isViewer) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        int mode = PhotosSettings.isFeatureActive(PhotosPatchFeature.VIEWER_SWIPE_GESTURES)
+                ? PhotosSettings.getViewerOrientationLockMode()
+                : 0;
+        if (!isViewer || mode == 0) {
+            restoreViewerOrientationIfOwned(activity);
+            return;
+        }
+        try {
+            synchronized (OWNED_VIEWER_ORIENTATION) {
+                if (!OWNED_VIEWER_ORIENTATION.containsKey(activity)) {
+                    OWNED_VIEWER_ORIENTATION.put(activity, activity.getRequestedOrientation());
+                }
+            }
+            int target = resolveViewerOrientationFlag(mode);
+            if (activity.getRequestedOrientation() != target) {
+                activity.setRequestedOrientation(target);
+                PhotosHooks.recordHit("viewer_orientation_locked");
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    private static void restoreViewerOrientationIfOwned(Activity activity) {
+        if (activity == null) return;
+        Integer orig;
+        synchronized (OWNED_VIEWER_ORIENTATION) {
+            orig = OWNED_VIEWER_ORIENTATION.remove(activity);
+        }
+        if (orig == null) return;
+        try {
+            activity.setRequestedOrientation(orig);
+        } catch (Throwable ignored) {}
+    }
+
+    /** Applies or clears hardware-accelerated monochrome B&W ColorMatrix layer on DecorView. */
+    public static void applyGrayscaleViewingLayer(Activity activity) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        Window w = activity.getWindow();
+        if (w == null) return;
+        View decor = w.getDecorView();
+        if (decor == null) return;
+        boolean wantGray = PhotosSettings.isFeatureActive(PhotosPatchFeature.VIEWER_SWIPE_GESTURES)
+                && PhotosSettings.isGrayscaleViewingEnabled();
+        try {
+            if (wantGray) {
+                ColorMatrix cm = new ColorMatrix();
+                cm.setSaturation(0f);
+                Paint p = new Paint();
+                p.setColorFilter(new ColorMatrixColorFilter(cm));
+                decor.setLayerType(View.LAYER_TYPE_HARDWARE, p);
+                synchronized (OWNED_GRAYSCALE_VIEWS) {
+                    OWNED_GRAYSCALE_VIEWS.add(decor);
+                }
+                PhotosHooks.recordHit("viewer_grayscale_applied");
+            } else {
+                boolean owned;
+                synchronized (OWNED_GRAYSCALE_VIEWS) {
+                    owned = OWNED_GRAYSCALE_VIEWS.remove(decor);
+                }
+                if (owned) {
+                    decor.setLayerType(View.LAYER_TYPE_NONE, null);
+                }
+            }
+        } catch (Throwable ignored) {}
     }
 
     public static boolean isPhotoViewerCurrentlyOpen(Activity activity) {
@@ -204,7 +293,8 @@ public final class PhotosWindowController {
     public static void onActivityPaused(Activity activity) {
         if (activity == null) return;
         restoreBrightnessIfOwned(activity.getWindow());
-        PhotosVideoPlaybackController.restoreOrientationIfOwned(activity);
+        restoreViewerOrientationIfOwned(activity);
+        PhotosVideoPlaybackController.releaseSessionResources(activity);
     }
 
     public static void onActivityDestroyed(Activity activity) {
@@ -230,7 +320,8 @@ public final class PhotosWindowController {
             embeddedViewerOpen = false;
         }
         PhotosViewerGesturesController.detach(activity);
-        PhotosVideoPlaybackController.restoreOrientationIfOwned(activity);
+        restoreViewerOrientationIfOwned(activity);
+        PhotosVideoPlaybackController.releaseSessionResources(activity);
         PhotosBottomNavController.onActivityDestroyed(activity);
         Window w = activity.getWindow();
         if (w != null) {

@@ -236,6 +236,7 @@ internal object PatchFeatureId {
     const val WIDGET_BATTERY_THROTTLE = "widget_battery_throttle"
     const val OFFLINE_CAPTION_MUSIC_HISTORY = "offline_caption_music_history"
     const val HIGH_CONTRAST_CAMERA_HUD = "high_contrast_camera_hud"
+    const val GALLERY_PHOTO_UPLOAD = "gallery_photo_upload"
 }
 
 /** Option IDs matching `LocketPatchOption.id` in the Java extension (verified 1:1 by `ExtensionSyncTest`). */
@@ -401,6 +402,8 @@ internal object PatchOptionId {
     const val WIDGET_TAP_SHUFFLE = "widget_tap_shuffle"
     const val WIDGET_PRIVACY_BLUR = "widget_privacy_blur"
     const val WIDGET_BLUR_STRENGTH = "widget_blur_strength"
+    const val SWAP_FLASH_TO_GALLERY = "swap_flash_to_gallery"
+    const val GALLERY_UPLOAD_AUTO_SHUTTER = "gallery_upload_auto_shutter"
 }
 
 internal val mainApplicationOnCreateFingerprint = Fingerprint(

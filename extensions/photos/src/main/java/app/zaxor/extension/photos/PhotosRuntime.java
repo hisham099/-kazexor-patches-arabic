@@ -80,11 +80,34 @@ public final class PhotosRuntime {
                 + ", pkg=" + app.getPackageName() + ")");
     }
 
+    private static final String PREF_LAST_PHENOTYPE_SYNC_MS = "photos_last_phenotype_sync_ms";
+    static final long PHENOTYPE_REFRESH_INTERVAL_MS = 24L * 60L * 60L * 1000L;
+
+    /**
+     * Pure helper for JVM unit tests & startup sync: returns {@code true} when Phenotype prefs
+     * are empty OR more than 24 hours have elapsed since our last MicroG-RE sync nudge.
+     */
+    static boolean shouldTriggerPhenotypeBootstrap(boolean prefsEmpty, long lastSyncMs, long nowMs) {
+        return shouldTriggerPhenotypeBootstrap(prefsEmpty, false, lastSyncMs, nowMs);
+    }
+
+    static boolean shouldTriggerPhenotypeBootstrap(
+            boolean prefsEmpty,
+            boolean mddGroupsEmpty,
+            long lastSyncMs,
+            long nowMs
+    ) {
+        if (prefsEmpty || mddGroupsEmpty) return true;
+        if (lastSyncMs <= 0L) return true;
+        long elapsed = nowMs - lastSyncMs;
+        return elapsed < 0L || elapsed >= PHENOTYPE_REFRESH_INTERVAL_MS;
+    }
+
     /**
      * When running under MicroG-RE (especially side-by-side Clone installs where MicroG-RE targets
      * broadcasts at the spoofed package name), nudge Photos' own PhenotypeUpdateBroadcastReceiver
-     * once shortly after cold start if the Phenotype preferences store is still empty so Heterodyne
-     * flags and MDD configs populate automatically.
+     * shortly after cold start whenever the Phenotype store or MDD file-group store is empty or
+     * stale (>= 24h) so Heterodyne flags and MDD configs stay populated automatically.
      */
     private static void scheduleMicroGPhenotypeBootstrap(Application app) {
         if (!PhotosSettings.isApplied(PhotosPatchFeature.GMSCORE_SUPPORT)) {
@@ -92,13 +115,22 @@ public final class PhotosRuntime {
         }
         new Handler(Looper.getMainLooper()).postDelayed(() -> {
             try {
-                if (app.getSharedPreferences("com.google.android.apps.photos.phenotype", Context.MODE_PRIVATE)
-                        .getAll().isEmpty()) {
+                boolean empty = app.getSharedPreferences("com.google.android.apps.photos.phenotype", Context.MODE_PRIVATE)
+                        .getAll().isEmpty();
+                boolean mddEmpty = app.getSharedPreferences("gms_icing_mdd_groups", Context.MODE_PRIVATE)
+                        .getAll().isEmpty();
+                android.content.SharedPreferences syncPrefs = app.getSharedPreferences(
+                        "zaxor_photos_runtime_sync", Context.MODE_PRIVATE);
+                long lastSync = syncPrefs.getLong(PREF_LAST_PHENOTYPE_SYNC_MS, 0L);
+                long now = System.currentTimeMillis();
+                if (shouldTriggerPhenotypeBootstrap(empty, mddEmpty, lastSync, now)) {
                     Intent update = new Intent("com.google.android.gms.phenotype.UPDATE");
                     update.setPackage(app.getPackageName());
                     update.putExtra("com.google.android.gms.phenotype.PACKAGE_NAME", "com.google.android.apps.photos");
                     app.sendBroadcast(update);
-                    PhotosLogger.info("Triggered initial MicroG-RE Phenotype flag sync bootstrap");
+                    syncPrefs.edit().putLong(PREF_LAST_PHENOTYPE_SYNC_MS, now).apply();
+                    PhotosLogger.info("Triggered MicroG-RE Phenotype flag sync bootstrap (empty=" + empty
+                            + ", mddEmpty=" + mddEmpty + ")");
                 }
             } catch (Throwable e) {
                 PhotosLogger.warn("MicroG-RE Phenotype bootstrap broadcast failed", e);

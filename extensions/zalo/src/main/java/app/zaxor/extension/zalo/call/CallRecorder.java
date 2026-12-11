@@ -146,7 +146,7 @@ public final class CallRecorder {
             ZaxorLog.i(Patch.CALL_RECORDING, TAG, "voice call switched to video, continuing as mp4");
             stop();
             start(context);
-            if (isRecording()) toast(text("Đã chuyển sang ghi hình cuộc gọi video", "Switched to video call recording"));
+            if (isRecording()) toastStatus(text("Đã chuyển sang ghi hình cuộc gọi video", "Switched to video call recording"));
         } catch (Throwable failure) {
             ZaxorLog.e(Patch.CALL_RECORDING, TAG, "voice to video switch failed", failure);
         }
@@ -546,6 +546,12 @@ public final class CallRecorder {
     static String text(String vietnamese, String english) {
         Context context = ZaloEnv.appContext(Patch.CALL_RECORDING);
         return context == null || ZaloEnv.isVietnamese(Patch.CALL_RECORDING, context) ? vietnamese : english;
+    }
+
+    static void toastStatus(String message) {
+        Context context = ZaloEnv.appContext(Patch.CALL_RECORDING);
+        if (!RecordingProgressUi.shouldShowStatusToast(context)) return;
+        toast(message);
     }
 
     static void toast(String message) {

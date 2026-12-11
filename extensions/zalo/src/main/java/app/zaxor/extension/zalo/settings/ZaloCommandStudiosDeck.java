@@ -42,6 +42,9 @@ import app.zaxor.extension.zalo.chat.ZaloBillSplitterStudio;
 import app.zaxor.extension.zalo.chat.ZaloCalendarMeetingExtractor;
 import app.zaxor.extension.zalo.chat.ZaloLinkInspectorStudio;
 import app.zaxor.extension.zalo.chat.ZaloQuickTallyAndDigestStudio;
+import app.zaxor.extension.zalo.chat.ZaloRecalledMessageKeeper;
+import app.zaxor.extension.zalo.chat.ZaloRecalledVaultStore;
+import app.zaxor.extension.zalo.chat.ZaloRecalledVaultStudio;
 import app.zaxor.extension.zalo.chat.ZaloVietQrStudio;
 import app.zaxor.extension.zalo.media.ZaloPdfDocumentStudio;
 import app.zaxor.extension.zalo.media.ZaloPrivacyMosaicStudio;
@@ -287,6 +290,20 @@ final class ZaloCommandStudiosDeck {
                         : (vi ? "\u0110\u00e3 t\u1eaft \u1ea8n danh 1 ch\u1ea1m" : "Ghost Mode OFF"), Toast.LENGTH_SHORT).show();
                     if (onRefresh != null) onRefresh.run();
                 }));
+        }
+
+        // 1b. Local Recalled Message Vault Studio (Featured + Security)
+        if ((f3 & ZaxorSettingsPage.FEATURE3_RECALLED_MESSAGE_VAULT) != 0) {
+            boolean recallOn = ZaloRecalledMessageKeeper.isEnabled(activity);
+            int cnt = ZaloRecalledVaultStore.count(activity);
+            out.add(new StudioTile("recalled_vault",
+                ZaloI18n.hub(activity, "st_recalled"),
+                (recallOn ? AuroraI18n.labelStateOn(uiLang) : AuroraI18n.labelStateOff(uiLang))
+                    + " \u2022 \u2066\u200E" + cnt + "\u200E\u2069 " + (vi ? "tin" : "msgs"),
+                recallOn ? "emerald" : "amber", "SECURITY", true, AuroraGraphics.Icon.CLOCK,
+                () -> BiometricLock.guardSensitiveAction(activity,
+                    ZaloI18n.hub(activity, "st_recalled"),
+                    () -> ZaloRecalledVaultStudio.show(activity, darkMode, vi, onRefresh))));
         }
 
         // 2. Offline VietQR & 45+ VN Bank Guard (Featured + Work) — EXCLUSIVE

@@ -220,6 +220,21 @@ public final class ZaloI18n {
                     case "tr": return "PrismGlass Cam";
                     default: return "PrismGlass AGSL";
                 }
+            case "st_recalled":
+                switch (b) {
+                    case "vi": return "Kho tin \u0111\u00e3 thu h\u1ed3i";
+                    case "de": return "Zur\u00fcckgerufene Nachr.";
+                    case "ja": return "\u53d6\u6d88\u6e08\u307f\u30e1\u30c3\u30bb\u30fc\u30b8";
+                    case "ko": return "\ucde8\uc18c\ub41c \uba54\uc2dc\uc9c0 \ubcf4\uad00\ud568";
+                    case "zh-cn": return "\u5df2\u64a4\u56de\u6d88\u606f\u4fdd\u9669\u7bb1";
+                    case "zh-tw": return "\u5df2\u6536\u56de\u8a0a\u606f\u4fdd\u96aa\u7bb1";
+                    case "ar": return "\u062e\u0632\u0646\u0629 \u0627\u0644\u0631\u0633\u0627\u0626\u0644 \u0627\u0644\u0645\u0633\u062a\u0631\u062f\u0629";
+                    case "fr": return "Messages retir\u00e9s";
+                    case "es": return "Mensajes retirados";
+                    case "ru": return "\u0423\u0434\u0430\u043b\u0451\u043d\u043d\u044b\u0435 \u0441\u043e\u043e\u0431\u0449\u0435\u043d\u0438\u044f";
+                    case "tr": return "Geri Al\u0131nan Mesajlar";
+                    default: return "Recalled Msg Vault";
+                }
             case "sub_vietqr":
                 switch (b) {
                     case "vi": return "45+ ng\u00e2n h\u00e0ng \u2022 CRC-16";
@@ -285,6 +300,10 @@ public final class ZaloI18n {
         if (t.contains("\u0111ang nh\u1eadp") || t.contains("typing")) {
             return vi ? "\u0110\u1ed1i ph\u01b0\u01a1ng th\u1ea5y tr\u1ea1ng th\u00e1i \"\u0110ang so\u1ea1n tin...\" nh\u01b0 m\u1eb7c \u0111\u1ecbnh."
                 : "Contacts see the standard 'Typing...' indicator while you compose.";
+        }
+        if (t.contains("thu h\u1ed3i") || t.contains("recall")) {
+            return vi ? "Zalo x\u00f3a/thu h\u1ed3i tin nh\u1eafn \u0111\u1ebfn b\u00ecnh th\u01b0\u1eddng theo m\u1eb7c \u0111\u1ecbnh, kh\u00f4ng l\u01b0u b\u1ea3n sao m\u1edbi."
+                : "Zalo removes incoming recalled messages normally without retaining new snapshots.";
         }
         if (t.contains("glass") || t.contains("k\u00ednh")) {
             return vi ? "S\u1eed d\u1ee5ng thanh \u0111i\u1ec1u h\u01b0\u1edbng v\u00e0 n\u1ec1n giao di\u1ec7n ph\u1eb3ng m\u1eb7c \u0111\u1ecbnh c\u1ee7a Zalo."

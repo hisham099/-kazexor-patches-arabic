@@ -54,4 +54,21 @@ public class ZaloPrismGlassTest {
         assertEquals(12.5f, LiquidGlassView.snapStep(12.48f, 2f), 0.001f);
         assertFalse(PrismOpticsRenderer.KAZEXOR_PRISM_AGSL.contains("shape1L"));
     }
+
+    @Test
+    public void prismShaderAvoidsVulkanUndefinedSmoothstepAndZeroPowOps() {
+        // Issue #75 regression guard: Android 16 Vulkan/Adreno 830 treats smoothstep(edge0, edge1, x)
+        // with edge0 >= edge1 and pow(0.0, y) as undefined (returning 0/NaN -> invisible glass).
+        String agsl = PrismOpticsRenderer.KAZEXOR_PRISM_AGSL;
+        assertFalse("smoothstep(1.0, -0.75, ...) is UB on Vulkan/SkSL",
+            agsl.contains("smoothstep(1.0, -0.75"));
+        assertTrue("Edge alpha must use ascending smoothstep(-0.75, 1.0, sdf)",
+            agsl.contains("1.0 - smoothstep(-0.75, 1.0, sdf)"));
+        assertFalse("Fresnel must avoid pow(0.0, 4.0) UB",
+            agsl.contains("pow(rimWeight, 4.0)"));
+        assertTrue("Rim bend power must guard rimWeight <= 0.0001",
+            agsl.contains("rimWeight <= 0.0001"));
+        assertTrue("Key specular power must guard keyAlign > 0.0001",
+            agsl.contains("keyAlign > 0.0001"));
+    }
 }

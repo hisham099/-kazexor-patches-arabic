@@ -532,6 +532,8 @@ public final class LocketI18n {
                 return "Lịch sử chú thích & bài hát ngoại tuyến";
             case HIGH_CONTRAST_CAMERA_HUD:
                 return "HUD máy ảnh tương phản cao ngoài trời";
+            case GALLERY_PHOTO_UPLOAD:
+                return "Đăng ảnh từ thư viện & Đổi nút Flash";
             default:
                 return feature.title;
         }
@@ -808,6 +810,8 @@ public final class LocketI18n {
                 return "Lưu cục bộ lịch sử các chú thích và bài hát Now Playing gần đây để tái sử dụng nhanh ngay trên máy";
             case HIGH_CONTRAST_CAMERA_HUD:
                 return "Tăng độ tương phản nền mờ WCAG AA cho nhãn zoom, hẹn giờ, đèn flash và đường chân trời khi chụp ngoài trời nắng";
+            case GALLERY_PHOTO_UPLOAD:
+                return "Chọn ảnh tĩnh từ thư viện máy để đăng thẳng lên Locket, hỗ trợ chuyển nút Flash thành nút chọn ảnh 1 chạm (nhấn giữ vẫn bật đèn pin LED)";
             default:
                 return feature.subtitle;
         }
@@ -1146,6 +1150,10 @@ public final class LocketI18n {
                 return "Làm mờ ảnh trên Widget màn hình chính";
             case WIDGET_BLUR_STRENGTH:
                 return "Mức độ làm mờ riêng tư Widget";
+            case SWAP_FLASH_TO_GALLERY:
+                return "Chuyển nút Flash thành nút chọn ảnh thư viện";
+            case GALLERY_UPLOAD_AUTO_SHUTTER:
+                return "Tự mở màn hình xem trước sau khi chọn ảnh";
             default:
                 return option.title;
         }
@@ -1484,6 +1492,10 @@ public final class LocketI18n {
                 return "Làm mờ ảnh trên Widget để bảo mật khi đưa máy cho người khác (có thể bật nhanh từ ô Quick Settings)";
             case WIDGET_BLUR_STRENGTH:
                 return "Độ mờ kính khi bật chế độ Làm mờ riêng tư cho Widget màn hình chính (20–100%)";
+            case SWAP_FLASH_TO_GALLERY:
+                return "Đổi biểu tượng và thao tác chạm nút Flash trên Camera thành nút chọn ảnh thư viện (cần khởi động lại 1 lần; nhấn giữ nút vẫn bật/tắt đèn pin liên tục)";
+            case GALLERY_UPLOAD_AUTO_SHUTTER:
+                return "Tự động mở màn hình xem trước & nhập chú thích ngay khi chọn xong ảnh từ thư viện (tắt đi để tự bấm nút chụp thủ công)";
             default:
                 return option.subtitle;
         }

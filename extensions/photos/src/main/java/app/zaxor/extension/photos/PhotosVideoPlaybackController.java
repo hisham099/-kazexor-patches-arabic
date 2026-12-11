@@ -12,12 +12,19 @@
 package app.zaxor.extension.photos;
 
 import android.app.Activity;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.ActivityInfo;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.media.AudioManager;
 import android.media.MediaPlayer;
 import android.media.PlaybackParams;
+import android.media.audiofx.LoudnessEnhancer;
+import android.os.Build;
 import android.util.DisplayMetrics;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -65,6 +72,11 @@ public final class PhotosVideoPlaybackController {
     private static volatile boolean holdBoostActive;
     private static volatile float preHoldSpeed = 1.0f;
     private static volatile boolean mutedThisSession;
+    private static final Object AUDIO_FX_LOCK = new Object();
+    private static volatile LoudnessEnhancer activeLoudnessEnhancer;
+    private static volatile int activeLoudnessSessionId;
+    private static volatile BroadcastReceiver becomingNoisyReceiver;
+    private static volatile WeakReference<Context> becomingNoisyCtx = new WeakReference<>(null);
 
     private PhotosVideoPlaybackController() {
     }
@@ -101,6 +113,7 @@ public final class PhotosVideoPlaybackController {
             }
             if (playWhenReady && PhotosSettings.isFeatureActive(PhotosPatchFeature.VIDEO_PLAYBACK_CONTROLS)) {
                 applyConfiguredPolicyToExo(player);
+                applyLoudnessToExo(player);
                 applyAutoLandscapeIfEnabled();
             }
         }
@@ -125,6 +138,9 @@ public final class PhotosVideoPlaybackController {
             }
             if (PhotosSettings.isFeatureActive(PhotosPatchFeature.VIDEO_PLAYBACK_CONTROLS)) {
                 applyConfiguredPolicyToMediaPlayer(mp);
+                try {
+                    applyLoudnessToSession(mp.getAudioSessionId());
+                } catch (Throwable ignored) {}
                 applyAutoLandscapeIfEnabled();
             }
         }
@@ -388,12 +404,163 @@ public final class PhotosVideoPlaybackController {
         }
     }
 
+    /** Clamps video loudness normalizer boost to safe [0..800] mB bounds. */
+    public static int clampLoudnessMb(int mb) {
+        if (mb <= 0) return 0;
+        return Math.min(800, mb);
+    }
+
+    /** Cycles loudness presets cleanly: 0 -> 300 -> 600 -> 800 -> 0 mB. */
+    public static int cycleNextLoudnessMb() {
+        int cur = PhotosSettings.getVideoLoudnessBoostMb();
+        int next = cur < 300 ? 300 : (cur < 600 ? 600 : (cur < 800 ? 800 : 0));
+        PhotosSettings.setVideoLoudnessBoostMb(next);
+        if (next == 0) {
+            releaseLoudnessEnhancer();
+        } else if (activeLoudnessSessionId > 0) {
+            applyLoudnessToSession(activeLoudnessSessionId);
+        }
+        return next;
+    }
+
+    private static void applyLoudnessToExo(Object exo) {
+        if (exo == null) return;
+        try {
+            Object sidObj = AuroraReflectCache.invoke(exo, "getAudioSessionId", new Class<?>[0]);
+            if (sidObj instanceof Integer && ((Integer) sidObj) > 0) {
+                applyLoudnessToSession((Integer) sidObj);
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /** Attaches or updates session-local LoudnessEnhancer (+0..+800 mB) without altering media files. */
+    public static void applyLoudnessToSession(int audioSessionId) {
+        if (audioSessionId <= 0) return;
+        if (!PhotosSettings.isFeatureActive(PhotosPatchFeature.VIDEO_PLAYBACK_CONTROLS)) {
+            releaseLoudnessEnhancer();
+            return;
+        }
+        int boostMb = clampLoudnessMb(PhotosSettings.getVideoLoudnessBoostMb());
+        if (boostMb <= 0) {
+            releaseLoudnessEnhancer();
+            return;
+        }
+        synchronized (AUDIO_FX_LOCK) {
+            try {
+                if (activeLoudnessEnhancer == null || activeLoudnessSessionId != audioSessionId) {
+                    releaseLoudnessLocked();
+                    activeLoudnessEnhancer = new LoudnessEnhancer(audioSessionId);
+                    activeLoudnessSessionId = audioSessionId;
+                }
+                activeLoudnessEnhancer.setTargetGain(boostMb);
+                activeLoudnessEnhancer.setEnabled(true);
+                PhotosHooks.recordHit("video_loudness_applied");
+            } catch (Throwable ignored) {
+                releaseLoudnessLocked();
+            }
+        }
+    }
+
+    public static void releaseLoudnessEnhancer() {
+        synchronized (AUDIO_FX_LOCK) {
+            releaseLoudnessLocked();
+        }
+    }
+
+    private static void releaseLoudnessLocked() {
+        if (activeLoudnessEnhancer != null) {
+            try { activeLoudnessEnhancer.setEnabled(false); } catch (Throwable ignored) {}
+            try { activeLoudnessEnhancer.release(); } catch (Throwable ignored) {}
+            activeLoudnessEnhancer = null;
+        }
+        activeLoudnessSessionId = 0;
+    }
+
+    /** Registers/unregisters API 33+ RECEIVER_NOT_EXPORTED headphone-disconnect auto-pause listener. */
+    public static synchronized void syncBecomingNoisyReceiver(Activity activity, boolean isViewer) {
+        boolean want = activity != null
+                && isViewer
+                && PhotosSettings.isFeatureActive(PhotosPatchFeature.VIDEO_PLAYBACK_CONTROLS)
+                && PhotosSettings.isHeadphoneAutoPauseEnabled();
+        if (!want) {
+            unregisterBecomingNoisyReceiver();
+            return;
+        }
+        if (becomingNoisyReceiver != null) return;
+        Context appCtx = activity.getApplicationContext();
+        if (appCtx == null) return;
+        BroadcastReceiver rx = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context context, Intent intent) {
+                if (intent == null || !AudioManager.ACTION_AUDIO_BECOMING_NOISY.equals(intent.getAction())) return;
+                if (!PhotosSettings.isFeatureActive(PhotosPatchFeature.VIDEO_PLAYBACK_CONTROLS)
+                        || !PhotosSettings.isHeadphoneAutoPauseEnabled()) {
+                    return;
+                }
+                pauseActiveVideoForHeadphoneDisconnect();
+            }
+        };
+        try {
+            IntentFilter f = new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY);
+            if (Build.VERSION.SDK_INT >= 33) {
+                appCtx.registerReceiver(rx, f, Context.RECEIVER_NOT_EXPORTED);
+            } else {
+                appCtx.registerReceiver(rx, f);
+            }
+            becomingNoisyReceiver = rx;
+            becomingNoisyCtx = new WeakReference<>(appCtx);
+        } catch (Throwable ignored) {}
+    }
+
+    public static synchronized void unregisterBecomingNoisyReceiver() {
+        BroadcastReceiver rx = becomingNoisyReceiver;
+        Context ctx = becomingNoisyCtx.get();
+        becomingNoisyReceiver = null;
+        becomingNoisyCtx = new WeakReference<>(null);
+        if (rx != null && ctx != null) {
+            try { ctx.unregisterReceiver(rx); } catch (Throwable ignored) {}
+        }
+    }
+
+    /** Pauses active Media3/ExoPlayer or Android MediaPlayer cleanly on headphone unplug. */
+    public static boolean pauseActiveVideoForHeadphoneDisconnect() {
+        boolean paused = false;
+        Object exo = activeExoPlayer.get();
+        if (exo != null) {
+            try {
+                AuroraReflectCache.invoke(exo, "setPlayWhenReady", new Class<?>[]{boolean.class}, false);
+                paused = true;
+            } catch (Throwable ignored) {}
+        }
+        MediaPlayer mp = activeMediaPlayer.get();
+        if (mp != null) {
+            try {
+                if (mp.isPlaying()) {
+                    mp.pause();
+                    paused = true;
+                }
+            } catch (Throwable ignored) {}
+        }
+        if (paused) {
+            PhotosHooks.recordHit("headphone_disconnect_paused");
+        }
+        return paused;
+    }
+
+    public static void releaseSessionResources(Activity activity) {
+        unregisterBecomingNoisyReceiver();
+        releaseLoudnessEnhancer();
+        restoreOrientationIfOwned(activity);
+    }
+
     public static void resetForTesting() {
         activeExoPlayer = new WeakReference<>(null);
         activeMediaPlayer = new WeakReference<>(null);
         synchronized (OWNED_ORIENTATION_ORIG) {
             OWNED_ORIENTATION_ORIG.clear();
         }
+        releaseLoudnessEnhancer();
+        unregisterBecomingNoisyReceiver();
         resolvedPlaybackParamsClass = "";
         resolvedSetParamsMethod = "";
         resolvedSetRepeatMethod = "";

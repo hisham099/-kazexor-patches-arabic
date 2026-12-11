@@ -834,9 +834,7 @@ public final class LocketPhotoProcessor {
                 PROCESSED_CAMERA_NAMES.add(key);
             }
         }
-        // Play optional procedural mechanical camera shutter (respects Force-Silent Shutter).
-        LocketMechanicalShutter.playShutterIfEnabled(null);
-        // 1-shot Text Status / Scheduled Locket staged card override: deliver directly to review!
+        // 1-shot Gallery Photo Upload / Text Status / Scheduled Locket staged card override: deliver directly to review!
         Bitmap stagedOverride = LocketTextStatusRenderer.consumeStagedNextReview();
         if (stagedOverride != null && !stagedOverride.isRecycled()) {
             boolean needFrontFlip = isUnmirrorSelfieActive() && LocketCameraProController.isFrontCameraActive();
@@ -847,9 +845,11 @@ public final class LocketPhotoProcessor {
                     stagedOverride = flipped;
                 }
             }
-            LocketPatchesLogger.info("PhotoProcessor", "Delivered staged Text Status / Scheduled bitmap directly to review");
+            LocketPatchesLogger.info("PhotoProcessor", "Delivered staged Gallery / Text Status bitmap directly to review");
             return stagedOverride;
         }
+        // Play optional procedural mechanical camera shutter (respects Force-Silent Shutter).
+        LocketMechanicalShutter.playShutterIfEnabled(null);
         boolean skipColorMatrix = isLiveLayerPaintAppliedForActiveFilter();
         LocketExifMetadata.captureFromLiveSensor();
 
@@ -1053,6 +1053,20 @@ public final class LocketPhotoProcessor {
         if (src == null || src.isRecycled()) {
             return null;
         }
+        // Fallback delivery for staged Gallery / Text Status uploads when FAST_CAMERA is OFF (takePhoto path).
+        Bitmap stagedOverride = LocketTextStatusRenderer.consumeStagedNextReview();
+        if (stagedOverride != null && !stagedOverride.isRecycled()) {
+            boolean needFrontFlip = isUnmirrorSelfieActive() && LocketCameraProController.isFrontCameraActive();
+            if (needFrontFlip) {
+                Bitmap flipped = flipHorizontal(stagedOverride);
+                if (flipped != null && flipped != stagedOverride) {
+                    stagedOverride.recycle();
+                    stagedOverride = flipped;
+                }
+            }
+            LocketPatchesLogger.info("PhotoProcessor", "Delivered staged Gallery / Text Status bitmap via CropTransformer");
+            return stagedOverride;
+        }
         if (isRecentProcessedCameraSource()) {
             return null;
         }
@@ -1063,6 +1077,44 @@ public final class LocketPhotoProcessor {
         if (!shouldApplyNoCropSquareFit(src.getWidth(), src.getHeight(), cropW, cropH)) {
             return null;
         }
+        return applyNoCropGalleryFitDirect(src);
+    }
+
+    /**
+     * Formats an external gallery still photo for Locket's 1:1 review screen, honoring active
+     * No-Crop Blur Fit / Polaroid, Live Camera Filters, 3D LUT, Pro-Mist, Archival Frames,
+     * Retro Date Stamp, EXIF Signature, and Dynamic Badges.
+     */
+    static Bitmap prepareGalleryUploadBitmap(Bitmap src, int targetSizePx) {
+        if (src == null || src.isRecycled()) {
+            return null;
+        }
+        int dim = Math.max(720, Math.min(2160, targetSizePx));
+        if (LocketPatchesSettings.isApplied(LocketPatchFeature.NO_CROP_GALLERY_FIT)
+                && LocketPatchesSettings.isActive(LocketPatchFeature.NO_CROP_GALLERY_FIT)
+                && shouldApplyNoCropSquareFit(src.getWidth(), src.getHeight(), dim, dim)) {
+            Bitmap noCrop = applyNoCropGalleryFitDirect(src);
+            if (noCrop != null && !noCrop.isRecycled()) {
+                return noCrop;
+            }
+        }
+        Bitmap readable = ensureSoftwareReadable(src);
+        Bitmap square = Bitmap.createBitmap(dim, dim, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(square);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        Rect srcRect = computeCenterCropRect(readable.getWidth(), readable.getHeight(), dim, dim);
+        c.drawBitmap(readable, srcRect, new Rect(0, 0, dim, dim), p);
+        if (readable != src && !readable.isRecycled()) {
+            readable.recycle();
+        }
+        Bitmap processed = applyActiveFilterAndDateStamp(square, "gallery_upload");
+        if (processed != null && processed != square && !square.isRecycled()) {
+            square.recycle();
+        }
+        return processed != null ? processed : square;
+    }
+
+    private static Bitmap applyNoCropGalleryFitDirect(Bitmap src) {
         try {
             String style = LocketPatchesSettings.getOptionString(LocketPatchOption.NO_CROP_FIT_STYLE);
             boolean framedStyle = FIT_POLAROID_WHITE.equals(style)

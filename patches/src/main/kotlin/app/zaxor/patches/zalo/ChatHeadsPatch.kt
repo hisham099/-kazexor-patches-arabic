@@ -282,6 +282,9 @@ internal val chatHeadsPatch = patch {
             sget v0, Landroid/os/Build${'$'}VERSION;->SDK_INT:I
             const/16 v1, 0x1e
             if-lt v0, v1, :zalo_original_chat_mode
+            invoke-static {}, $CHAT_HEAD_ACTION->shouldUseLegacyChatHeads()Z
+            move-result v0
+            if-eqz v0, :zalo_original_chat_mode
             const/4 v0, 0x1
             sput-boolean v0, $legacyFlag
             const/4 v0, 0x0
@@ -608,6 +611,7 @@ internal val chatHeadsPatch = patch {
             }
 
             registerHooks(PatchId.CHAT_HEADS_INSTEAD_OF_ANDROID_BUBBLES, initializer, service, posture, router, *wmHookedMethods.toTypedArray())
+            attachZaxorSettings("attachChatHeads")
             return@execute
     }
 }

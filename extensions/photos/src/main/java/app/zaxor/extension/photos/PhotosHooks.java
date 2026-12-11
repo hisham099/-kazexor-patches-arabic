@@ -573,6 +573,14 @@ public final class PhotosHooks {
         return active;
     }
 
+    public static void registerCompiledModelFlag(String flagId, String base64Payload) {
+        PhotosMicroGMddBridge.registerCompiledFlagDefault(flagId, base64Payload);
+    }
+
+    public static Map<String, String> augmentMicrogPhenotypeMap(Uri uri, Map<String, String> flags) {
+        return PhotosMicroGMddBridge.augmentPhenotypeFlagMap(uri, flags);
+    }
+
     // ---- Clean Share Pipeline (Auto-Scrub EXIF/GPS + Share Link Sanitizer) ----
 
     public static void sanitizeOutgoingIntent(Intent intent) {

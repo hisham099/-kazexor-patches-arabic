@@ -36,13 +36,14 @@ val vietnamAntiScamSecurityShieldPatch = patch(
 @Suppress("unused")
 val ghostModeStealthPrivacySuitePatch = patch(
     name = "Ghost Mode & Stealth Privacy Suite",
-    description = "[9 Features] • Master 1-Tap Ghost Mode (6 shields) • Hide Read Receipts (+ on-demand Mark as Read btn) • Hide Delivery Receipts • Hide Typing Indicator • Hide Voice-Recording Indicator • Anonymous Story Views • Private Online Presence • Per-Chat Read-Only Composer Lock • Custom Disappearing TTL (10s–7d) & E2EE Everywhere",
+    description = "[10 Features] • Master 1-Tap Ghost Mode (6 shields) • Local Recalled Message Keeper & Searchable Vault (opt-in, inline badge + TXT/JSON export) • Hide Read Receipts (+ on-demand Mark as Read btn) • Hide Delivery Receipts • Hide Typing Indicator • Hide Voice-Recording Indicator • Anonymous Story Views • Private Online Presence • Per-Chat Read-Only Composer Lock • Custom Disappearing TTL (10s–7d) & E2EE Everywhere",
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
     dependsOn(
         nativeSignaturePatch,
         oneTapGhostModePatch,
+        recalledMessageVaultPatch,
         hideReadReceiptsPatch,
         hideDeliveryReceiptsPatch,
         hideTextTypingPatch,

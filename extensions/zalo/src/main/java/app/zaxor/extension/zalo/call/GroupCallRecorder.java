@@ -402,7 +402,7 @@ public final class GroupCallRecorder {
             }
             ZaxorLog.i(Patch.CALL_RECORDING, TAG, "camera turned on, saving the audio so far and continuing as mp4");
             finish(current);
-            CallRecorder.toast(CallRecorder.text("Đã chuyển sang ghi hình cuộc gọi nhóm", "Switched to group video recording"));
+            CallRecorder.toastStatus(CallRecorder.text("Đã chuyển sang ghi hình cuộc gọi nhóm", "Switched to group video recording"));
         } catch (Throwable failure) {
             ZaxorLog.e(Patch.CALL_RECORDING, TAG, "switch to video failed", failure);
         }
