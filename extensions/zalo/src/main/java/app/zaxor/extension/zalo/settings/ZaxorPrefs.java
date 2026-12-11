@@ -99,8 +99,10 @@ public final class ZaxorPrefs {
     public static final String CALL_RECORDING_AUTO_SEND = "call_recording_auto_send";
     /** With auto-send: delete the saved recording once Zalo confirms the send; default off. */
     public static final String CALL_RECORDING_DELETE_AFTER_SEND = "call_recording_delete_after_send";
-    /** Popup with the processing progress of a finished call recording; default on. Off = the old toasts. */
+    /** Popup with the processing progress of a finished call recording; default on. Off = silent unless {@link #CALL_RECORDING_POST_TOAST} is enabled. */
     public static final String CALL_RECORDING_PROGRESS = "call_recording_progress";
+    /** Show small post-recording / status Android toasts when {@link #CALL_RECORDING_PROGRESS} is off; default off (fully silent). */
+    public static final String CALL_RECORDING_POST_TOAST = "call_recording_post_toast";
     /** SAF tree URI of the chosen recordings folder; absent or empty means Music/ZaloRecordings. */
     public static final String CALL_RECORDING_FOLDER = "call_recording_folder";
     /** Cache of the selected launcher icon key (original, nature, glitch, pixel, custom); the enabled alias is the source of truth. */
@@ -465,6 +467,8 @@ public final class ZaxorPrefs {
     public static final String WAVE_V_HIGH_CONTRAST_TIMESTAMPS = "wave_v_high_contrast_timestamps";
     /** Wave V: Clamp floating Mini Chat coordinates inside display bounds after rotation; default on. */
     public static final String WAVE_V_MINICHAT_BOUNDS_GUARD = "wave_v_minichat_bounds_guard";
+    /** Restore Zalo's legacy floating Mini Chat heads instead of native Android 11+ Bubbles; default on (restart to switch). */
+    public static final String USE_LEGACY_MINI_CHAT = "use_legacy_mini_chat";
     /** Phishing & Punycode link guard master toggle; default on. */
     public static final String PHISHING_LINK_GUARD = "phishing_link_guard";
     /** Child of {@link #PHISHING_LINK_GUARD}: resolve shortened URLs via SSRF-hardened HEAD-only check; default on. */
@@ -483,6 +487,12 @@ public final class ZaxorPrefs {
     public static final String OLED_DIMMER_WARMTH = "oled_dimmer_warmth";
     /** Optional auto-night schedule (22:00-06:00) for OLED night dimmer; default off. */
     public static final String OLED_DIMMER_AUTO_NIGHT = "oled_dimmer_auto_night";
+    /** Opt-in local recalled-message keeper & vault master toggle; default off (Smart Recommended Default). */
+    public static final String RECALLED_MESSAGE_VAULT = "recalled_message_vault";
+    /** Child of {@link #RECALLED_MESSAGE_VAULT}: show highlighted 'Đã thu hồi' capsule badge in chat bubbles; default on. */
+    public static final String RECALLED_MESSAGE_BADGE = "recalled_message_badge";
+    /** Child of {@link #RECALLED_MESSAGE_VAULT}: save recalled message snapshots to local searchable vault; default on. */
+    public static final String RECALLED_MESSAGE_VAULT_LOG = "recalled_message_vault_log";
     /** Work-Hours Quiet Schedule & VIP Bypass JSON configuration; default off. */
     public static final String WORK_QUIET_SCHEDULE_JSON = "zaxor_work_quiet_schedule_json";
     /** Local offline AES-256-GCM (.kxv) Vault PBKDF2 salt & PIN verifier hashes (zero plaintext PIN stored). */

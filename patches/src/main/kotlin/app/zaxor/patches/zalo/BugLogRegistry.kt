@@ -182,6 +182,7 @@ internal object PatchId {
     const val CHAT_ENTITY_EXTRACTOR = "chat-entity-extractor"
     const val ON_DEVICE_IMAGE_OCR = "on-device-image-ocr"
     const val OLED_NIGHT_DIMMER = "oled-night-dimmer"
+    const val RECALLED_MESSAGE_VAULT = "recalled-message-vault"
 }
 
 private class BugLogRegistry {

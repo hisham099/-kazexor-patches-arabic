@@ -1056,6 +1056,14 @@ public final class LocketPatchesSettings {
                 return getOptionBoolean(option)
                         ? LocketI18n.tr("Tắt sau khi chụp", "Auto-off ON")
                         : LocketI18n.tr("Giữ đèn", "Keep latched");
+            case SWAP_FLASH_TO_GALLERY:
+                return getOptionBoolean(option)
+                        ? LocketI18n.tr("Nút Flash → Thư viện", "Flash → Gallery")
+                        : LocketI18n.tr("Giữ nút Flash gốc", "Stock Flash button");
+            case GALLERY_UPLOAD_AUTO_SHUTTER:
+                return getOptionBoolean(option)
+                        ? LocketI18n.tr("Tự mở màn xem trước", "Auto-preview ON")
+                        : LocketI18n.tr("Bấm chụp thủ công", "Manual shutter");
             case FRIEND_MUTE_ALLOW_DMS:
                 return getOptionBoolean(option)
                         ? LocketI18n.tr("Giữ tin nhắn 1-1", "Keep 1-on-1 DMs")

@@ -264,9 +264,8 @@ public final class MapsLiveHud {
                 MapsDrivingGuard.onLocationFix(loc);
                 Activity curAct = currentActivity.get();
                 if (curAct != null) {
-                    MapsLocalVaultAndTimelineEngine.onLocationFix(curAct, loc);
-                    MapsSpeedCameraRadarEngine.onLocationFix(curAct, loc);
-                    MapsPowerSaverCockpitMode.syncOverlay(curAct, loc);
+                    MapsLocalPlacesVault.onLocationFix(curAct, loc);
+                    MapsSpeedCameraRadar.onLocationFix(curAct, loc);
                 }
                 refreshUi(loc);
             }
@@ -315,11 +314,14 @@ public final class MapsLiveHud {
         String pBadge = MapsParkingSpot.hudBadge(pill.getContext());
         String tripSeg = MapsTripComputer.hudSegment(ZaxorMapsPrefs.HUD_IMPERIAL);
         String spdBadge = MapsSpeedLimitAlert.hudBadge();
-        String camBadge = MapsSpeedCameraRadarEngine.hudBadge();
         String vmBadge = MapsVietmapWidget.hudBadge();
+        String camBadge = MapsSpeedCameraRadar.hudBadge();
+        String mediaBadge = MapsFloatingMediaStrip.hudSegment();
         String drvBadge = MapsDrivingGuard.hudBadge();
         String thermBadge = MapsThermalShield.hudBadge();
-        boolean overspeed = (loc != null && MapsSpeedLimitAlert.isOverspeedActive()) || MapsVietmapWidget.isOverspeedActive();
+        boolean overspeed = (loc != null && MapsSpeedLimitAlert.isOverspeedActive())
+                || MapsVietmapWidget.isOverspeedActive()
+                || MapsSpeedCameraRadar.isAlertActive();
         speedTv.setTextColor(overspeed ? 0xFFFF5252 : Color.WHITE);
         if (pill.getBackground() instanceof GradientDrawable) {
             ((GradientDrawable) pill.getBackground()).setStroke(
@@ -353,12 +355,13 @@ public final class MapsLiveHud {
         String acc = loc.hasAccuracy() ? ("\u00B1" + Math.round(loc.getAccuracy()) + "m") : "";
         StringBuilder meta = new StringBuilder();
         if (!spdBadge.isEmpty()) meta.append('[').append(spdBadge).append("] ");
-        if (!camBadge.isEmpty()) meta.append('[').append(camBadge).append("] ");
         if (!vmBadge.isEmpty()) meta.append('[').append(vmBadge).append("] ");
+        if (!camBadge.isEmpty()) meta.append('[').append(camBadge).append("] ");
         if (!vBadge.isEmpty()) meta.append('[').append(vBadge).append("] ");
         if (!pBadge.isEmpty()) meta.append('[').append(pBadge).append("] ");
         if (!drvBadge.isEmpty()) meta.append('[').append(drvBadge).append("] ");
         if (!thermBadge.isEmpty()) meta.append('[').append(thermBadge).append("] ");
+        if (!mediaBadge.isEmpty()) meta.append(mediaBadge).append(" \u00B7 ");
         if (!tripSeg.isEmpty()) meta.append(tripSeg).append(" \u00B7 ");
         if (MapsGpxRecorder.isRecording()) meta.append("REC(").append(MapsGpxRecorder.pointCount()).append(") ");
         meta.append(heading).append(" \u00B7 ").append(alt);

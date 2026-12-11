@@ -1420,6 +1420,9 @@ public final class AuroraComponents {
         scroller.setVerticalScrollBarEnabled(false);
         scroller.setVerticalFadingEdgeEnabled(true);
         scroller.setFadingEdgeLength(AuroraMotion.dp(activity, 16));
+        if (bodyContent != null && bodyContent.getParent() instanceof ViewGroup) {
+            ((ViewGroup) bodyContent.getParent()).removeView(bodyContent);
+        }
         scroller.addView(bodyContent, new FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         LinearLayout.LayoutParams scLp = new LinearLayout.LayoutParams(
@@ -1427,6 +1430,9 @@ public final class AuroraComponents {
         sheet.addView(scroller, scLp);
 
         if (footerContent != null) {
+            if (footerContent.getParent() instanceof ViewGroup) {
+                ((ViewGroup) footerContent.getParent()).removeView(footerContent);
+            }
             View footDiv = new View(activity);
             footDiv.setBackgroundColor(palette.divider);
             LinearLayout.LayoutParams fdLp = new LinearLayout.LayoutParams(

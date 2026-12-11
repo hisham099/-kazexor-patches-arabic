@@ -105,43 +105,14 @@ class MapsExtensionSyncTest {
                 "formatReceipt(",
                 "showDialog(",
             ),
-            "MapsUiDeclutterAndOledEngine.java" to listOf(
-                "isSponsoredLabel(",
-                "isDarkGrayOledCandidate(",
-                "shouldHideByDynamicMetadata(",
-                "onActivityResume(",
-            ),
-            "MapsLocalVaultAndTimelineEngine.java" to listOf(
-                "saveShortcut(",
-                "addPlace(",
-                "searchPlaces(",
-                "recordTimelineSample(",
-                "exportPlacesToGpx(",
-            ),
-            "MapsSpeedCameraRadarEngine.java" to listOf(
-                "importCsv(",
-                "evaluateNearestAhead(",
-                "generateDualTonePcm(",
-                "registerAlertReceiver(",
-            ),
-            "MapsPowerSaverCockpitMode.java" to listOf(
-                "shouldActivate(",
-                "syncOverlay(",
-            ),
-            "MapsMediaAndVoiceControlEngine.java" to listOf(
-                "sendMediaKey(",
-                "attachMediaBarIfEnabled(",
-                "speakAlert(",
-            ),
-            "MapsNetworkAndRegionToolkit.java" to listOf(
-                "isValidProxyHost(",
-                "saveProxyConfig(",
-                "applyProxySelector(",
-                "normalizeRegionCode(",
-            ),
             "MapsAppLock.java" to listOf("AuroraBackGuard.registerPredictiveBack", "BiometricPrompt"),
             "MapsCompassRadar.java" to listOf("cardinalLabel(float", "bearingDegrees(double", "distanceMeters(double"),
             "MapsGpxImporter.java" to listOf("parseWaypoints(String", "showImportDialog("),
+            "MapsLocalPlacesVault.java" to listOf("normalizeVietnamese(String", "searchPlaces(", "importAnyFormat(", "exportToKml("),
+            "MapsSpeedCameraRadar.java" to listOf("parseCameraDataset(String", "evaluateCameras(", "evaluateSpeedingChime(", "computeBearingDegrees("),
+            "MapsOledPowerSaverActivity.java" to listOf("launch(Context", "formatSpeedLine("),
+            "MapsFloatingMediaStrip.java" to listOf("parseMediaIntent(", "hudSegment("),
+            "MapsRegionAndProxy.java" to listOf("applyRegionOverride()", "syncJavaProxySelector()", "isValidProxyEndpoint("),
         )
         for ((rel, sigs) in expectedBridges) {
             val f = File(extRoot, rel)
@@ -163,24 +134,28 @@ class MapsExtensionSyncTest {
         val blockRe = Regex("""markMapsPatched\s*\(([^)]+)\)""", RegexOption.DOT_MATCHES_ALL)
         val strRe = Regex(""""([^"]+)"""")
         val missingMarkers = mutableListOf<String>()
+        val usedMarkers = mutableSetOf<String>()
         var checkedMarkers = 0
         for (kt in patchesRoot.walkTopDown().filter { it.isFile && it.extension == "kt" }) {
             for (blk in blockRe.findAll(kt.readText())) {
                 for (m in strRe.findAll(blk.groupValues[1])) {
                     val marker = m.groupValues[1]
                     checkedMarkers++
+                    usedMarkers += marker
                     if (marker !in declaredMarkers) {
                         missingMarkers.add("${kt.name} -> $marker")
                     }
                 }
             }
         }
-        assertTrue(checkedMarkers >= 35, "Expected >= 35 markMapsPatched markers across Maps suites, found $checkedMarkers")
+        assertTrue(checkedMarkers >= 50, "Expected >= 50 markMapsPatched markers across Maps suites, found $checkedMarkers")
         assertTrue(missingMarkers.isEmpty(), "Undeclared ZaxorMapsPrefs markers: $missingMarkers")
+        val deadMarkers = declaredMarkers - usedMarkers
+        assertTrue(deadMarkers.isEmpty(), "Dead unreferenced *Patched() markers left in ZaxorMapsPrefs.java: $deadMarkers")
     }
 
     @Test
-    fun `Maps X0R exports exactly 20 clean-room curated Flagship Suites`() {
+    fun `Maps X0R exports exactly 19 clean-room curated Flagship Suites`() {
         val repoRoot = checkNotNull(locateRepoRoot())
         val mapsDir = File(repoRoot, "patches/src/main/kotlin/app/zaxor/patches/maps")
         val namedRe = Regex("""val\s+[a-zA-Z0-9_]+\s*=\s*patch\s*\(\s*name\s*=\s*"([^"]+)"""", RegexOption.DOT_MATCHES_ALL)
@@ -188,7 +163,7 @@ class MapsExtensionSyncTest {
             .filter { it.isFile && it.extension == "kt" }
             .flatMap { namedRe.findAll(it.readText()).map { m -> m.groupValues[1].trim() } }
             .toList()
-        assertEquals(20, names.size, "Expected 20 clean-room Google Maps Flagship Suites, found ${names.size}: $names")
+        assertEquals(19, names.size, "Expected 19 clean-room Google Maps Flagship Suites, found ${names.size}: $names")
     }
 
     private fun locateRepoRoot(): File? {

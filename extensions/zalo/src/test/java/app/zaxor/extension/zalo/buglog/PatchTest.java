@@ -224,7 +224,6 @@ public class PatchTest {
         Set<String> forbidden = new HashSet<>(java.util.Arrays.asList(
             "bypass-conversation-protection",
             "keep-disappearing-messages",
-            "keep-recalled-messages",
             "chat-reaction-picker"
         ));
         for (Patch patch : Patch.values()) {

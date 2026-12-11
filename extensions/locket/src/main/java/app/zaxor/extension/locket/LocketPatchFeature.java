@@ -1710,6 +1710,19 @@ public enum LocketPatchFeature {
             false,
             "High-contrast outdoor camera HUD",
             "Boosts camera HUD pill scrim opacity and WCAG AA contrast so zoom, timer, flash, and horizon overlays stay crisp in bright sunlight"
+    ),
+    GALLERY_PHOTO_UPLOAD(
+            "gallery_photo_upload",
+            "gallery_photo_upload",
+            "lp_gallery_photo_upload",
+            null,
+            true,
+            Section.CAMERA_MEDIA,
+            ToggleMode.LIVE,
+            "ic_photo_library",
+            true,
+            "Gallery photo upload & Flash button swap",
+            "Pick still photos from your device gallery to post on Locket, and optionally repurpose the camera Flash button into a 1-tap Gallery picker (hold Flash still toggles LED torch)"
     );
 
     public enum Section {

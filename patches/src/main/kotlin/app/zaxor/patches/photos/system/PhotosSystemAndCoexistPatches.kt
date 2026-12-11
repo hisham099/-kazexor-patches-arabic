@@ -11,8 +11,10 @@
 
 package app.zaxor.patches.photos.system
 
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.document
@@ -39,6 +41,7 @@ import app.zaxor.patches.photos.shared.photosContainsIntLiteral
 import app.zaxor.patches.photos.shared.photosEl
 import app.zaxor.patches.photos.shared.photosFieldRef
 import app.zaxor.patches.photos.shared.photosHasString
+import app.zaxor.patches.photos.shared.photosIntLiteral
 import app.zaxor.patches.photos.shared.photosLocalRegisterCount
 import app.zaxor.patches.photos.shared.photosMethodRef
 import app.zaxor.patches.photos.shared.photosMethodsUsing
@@ -46,7 +49,9 @@ import app.zaxor.patches.photos.shared.photosMutable
 import app.zaxor.patches.photos.shared.photosStringRef
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import org.w3c.dom.Document
 import org.w3c.dom.Element
 import java.io.File
@@ -540,6 +545,175 @@ val photosGmsCoreSupportPatch = patch(
                 mut.addInstructionsWithLabels(0, "const/4 v0, 0x0\nreturn v0")
             }
         }
+
+        // 2c. Non-root MicroG-RE Phenotype provider compatibility:
+        //     Google's PhenotypeClientHelper rejects any Phenotype ContentProvider whose owning GMS
+        //     package lacks ApplicationInfo.FLAG_SYSTEM (0x81). Because MicroG-RE is a user-installed
+        //     non-root app, PhenotypeFileGroupPopulator silently receives empty defaults and MDD stays
+        //     empty (Portrait blur 0 MB loop). Relax only the FLAG_SYSTEM mask once provider ownership
+        //     and getApplicationInfo() have already succeeded.
+        var phenotypeSystemFlagRelaxed = 0
+        classDefForEach { cls ->
+            if (cls.type.startsWith(EXTENSION_PREFIX)) return@classDefForEach
+            if (!cls.photosHasString("Must call PhenotypeFlagInitializer.maybeInit() first") ||
+                !cls.photosHasString("com.google.android.gms.phenotype")
+            ) {
+                return@classDefForEach
+            }
+            val mutCls = mutableClassDefBy(cls.type)
+            for (mutMethod in mutCls.methods) {
+                val insns = mutMethod.implementation?.instructions?.toList() ?: continue
+                val hasInitMsg = insns.any { it.photosStringRef() == "Must call PhenotypeFlagInitializer.maybeInit() first" }
+                val hasResolveProvider = insns.any {
+                    val r = it.photosMethodRef()
+                    r != null && r.definingClass == "Landroid/content/pm/PackageManager;" && r.name == "resolveContentProvider"
+                }
+                if (!hasInitMsg || !hasResolveProvider) continue
+                for (i in 1 until insns.size) {
+                    val insn = insns[i]
+                    val prev = insns[i - 1]
+                    if ((insn.opcode == Opcode.AND_INT_LIT16 || insn.opcode == Opcode.AND_INT_LIT8) &&
+                        insn.photosIntLiteral() in setOf(0x81, 0x1) &&
+                        prev.opcode == Opcode.IGET &&
+                        prev.photosFieldRef()?.definingClass == "Landroid/content/pm/ApplicationInfo;" &&
+                        prev.photosFieldRef()?.name == "flags"
+                    ) {
+                        val reg = (insn as? TwoRegisterInstruction)?.registerA ?: continue
+                        val constOp = if (reg < 16) "const/4 v$reg, 0x1" else "const/16 v$reg, 0x1"
+                        mutMethod.replaceInstruction(i, constOp)
+                        phenotypeSystemFlagRelaxed++
+                    }
+                }
+            }
+        }
+        if (phenotypeSystemFlagRelaxed == 0) {
+            throw PatchException("Photos: Phenotype ContentProvider FLAG_SYSTEM validation site not found.")
+        }
+
+        // 2d. Clean-room compiled-in MDD model manifest observer & Phenotype content-loader fallback:
+        //     Captures Google Photos' own compiled-in DataFileGroup defaults from its flag registry
+        //     <clinit> and augments MicroG-RE's Phenotype map when Heterodyne omits device-targeted
+        //     universal on-device models (Portrait blur, Portrait light, Sky, HDR, Magic Eraser).
+        var compiledMddRegistryHooked = 0
+        var compiledMddRegistryType: String? = null
+        var compiledMddStaticFieldName: String? = null
+        var compiledMddStaticFieldType: String? = null
+        classDefForEach { cls ->
+            if (compiledMddRegistryType != null || cls.type.startsWith(EXTENSION_PREFIX)) return@classDefForEach
+            val clinit = cls.methods.firstOrNull { it.name == "<clinit>" && it.parameterTypes.isEmpty() } ?: return@classDefForEach
+            val insns = clinit.implementation?.instructions ?: return@classDefForEach
+            var hasPhenotypePrefs = false
+            var has3015 = false
+            var has3016 = false
+            var has3019 = false
+            for (insn in insns) {
+                when (insn.photosStringRef()) {
+                    "$PACKAGE_NAME.phenotype" -> hasPhenotypePrefs = true
+                    "3015" -> has3015 = true
+                    "3016" -> has3016 = true
+                    "3019" -> has3019 = true
+                }
+            }
+            if (!hasPhenotypePrefs || !has3015 || !has3016 || !has3019) return@classDefForEach
+            val triggerField = cls.staticFields.firstOrNull {
+                AccessFlags.PUBLIC.isSet(it.accessFlags) && it.type.startsWith("L")
+            } ?: return@classDefForEach
+            val mutClinit = mutableClassDefBy(cls.type).methods.single { it.name == "<clinit>" && it.parameterTypes.isEmpty() }
+            val mutInsns = mutClinit.implementation?.instructions?.toList() ?: return@classDefForEach
+            for (i in mutInsns.indices.reversed()) {
+                val insn = mutInsns[i]
+                if (insn.opcode != Opcode.INVOKE_VIRTUAL || insn !is FiveRegisterInstruction || insn.registerCount != 4) {
+                    continue
+                }
+                val ref = insn.photosMethodRef() ?: continue
+                val params = ref.parameterTypes.map(CharSequence::toString)
+                if (params.size == 3 && params[0] == "Ljava/lang/String;" && params[2] == "Ljava/lang/String;" &&
+                    params[1].startsWith("L") && ref.returnType.startsWith("L")
+                ) {
+                    val flagReg = insn.registerD
+                    val b64Reg = insn.registerF
+                    if (flagReg < 16 && b64Reg < 16) {
+                        mutClinit.addInstruction(
+                            i,
+                            "invoke-static { v$flagReg, v$b64Reg }, $HOOKS_CLASS->registerCompiledModelFlag(Ljava/lang/String;Ljava/lang/String;)V",
+                        )
+                        compiledMddRegistryHooked++
+                    }
+                }
+            }
+            if (compiledMddRegistryHooked > 0) {
+                compiledMddRegistryType = cls.type
+                compiledMddStaticFieldName = triggerField.name
+                compiledMddStaticFieldType = triggerField.type
+            }
+        }
+        val registryType = compiledMddRegistryType
+            ?: throw PatchException("Photos: Compiled-in MDD model flag registry class not found.")
+        val registryTriggerField = checkNotNull(compiledMddStaticFieldName)
+        val registryTriggerFieldType = checkNotNull(compiledMddStaticFieldType)
+
+        var contentLoaderHooked = false
+        classDefForEach { cls ->
+            if (contentLoaderHooked || cls.type.startsWith(EXTENSION_PREFIX)) return@classDefForEach
+            val clinit = cls.methods.firstOrNull { it.name == "<clinit>" && it.parameterTypes.isEmpty() } ?: return@classDefForEach
+            val clinitStrings = clinit.implementation?.instructions?.mapNotNull { it.photosStringRef() }?.toSet().orEmpty()
+            if ("key" !in clinitStrings || "value" !in clinitStrings) return@classDefForEach
+            val uriField = cls.instanceFields.firstOrNull { it.type == "Landroid/net/Uri;" } ?: return@classDefForEach
+            val mapField = cls.instanceFields.firstOrNull { it.type == "Ljava/util/Map;" } ?: return@classDefForEach
+            val hasResolver = cls.instanceFields.any { it.type == "Landroid/content/ContentResolver;" }
+            val hasObserver = cls.instanceFields.any { it.type == "Landroid/database/ContentObserver;" }
+            if (!hasResolver || !hasObserver) return@classDefForEach
+
+            val mutCls = mutableClassDefBy(cls.type)
+            for (mutMethod in mutCls.methods) {
+                if (mutMethod.parameterTypes.map(CharSequence::toString) != listOf("Ljava/lang/String;")) continue
+                val insns = mutMethod.implementation?.instructions?.toList() ?: continue
+                val hasDiskReads = insns.any {
+                    val r = it.photosMethodRef()
+                    r != null && r.definingClass == "Landroid/os/StrictMode;" && r.name == "allowThreadDiskReads"
+                }
+                if (!hasDiskReads) continue
+                for (i in 1 until insns.size) {
+                    val insn = insns[i]
+                    val prev = insns[i - 1]
+                    if (insn.opcode == Opcode.IPUT_OBJECT && insn is TwoRegisterInstruction) {
+                        val fRef = insn.photosFieldRef() ?: continue
+                        if (fRef.definingClass != cls.type || fRef.name != mapField.name || fRef.type != "Ljava/util/Map;") {
+                            continue
+                        }
+                        val prevRef = prev.photosMethodRef()
+                        if (prev.opcode == Opcode.INVOKE_STATIC && prev is FiveRegisterInstruction &&
+                            prevRef?.definingClass == "Landroid/os/StrictMode;" && prevRef.name == "setThreadPolicy"
+                        ) {
+                            val mapReg = insn.registerA
+                            val thisReg = insn.registerB
+                            val scratchReg = prev.registerC
+                            if (mapReg < 16 && thisReg < 16 && scratchReg < 16 &&
+                                scratchReg != mapReg && scratchReg != thisReg
+                            ) {
+                                // Zero-reflection trigger: sget-object guarantees registry <clinit> has populated
+                                // PhotosMicroGMddBridge before augmenting the freshly loaded Phenotype map.
+                                mutMethod.addInstructions(
+                                    i,
+                                    """
+                                        sget-object v$scratchReg, $registryType->$registryTriggerField:$registryTriggerFieldType
+                                        iget-object v$scratchReg, v$thisReg, ${cls.type}->${uriField.name}:Landroid/net/Uri;
+                                        invoke-static { v$scratchReg, v$mapReg }, $HOOKS_CLASS->augmentMicrogPhenotypeMap(Landroid/net/Uri;Ljava/util/Map;)Ljava/util/Map;
+                                        move-result-object v$mapReg
+                                    """.trimIndent(),
+                                )
+                                contentLoaderHooked = true
+                                break
+                            }
+                        }
+                    }
+                }
+                if (contentLoaderHooked) break
+            }
+        }
+        if (!contentLoaderHooked) {
+            throw PatchException("Photos: Phenotype ConfigurationContentLoader map hook site not found.")
+        }
     }
 
     finalize {
@@ -648,12 +822,73 @@ val photosChangePackageNamePatch = patch(
                 provider.setAttribute("android:authorities", updated.joinToString(";"))
             }
         }
+
+        // 3a. Enable Google Photos' built-in alternate-package MDD compatibility flag so every
+        //     PhenotypeFileGroupPopulator queries com.google.android.apps.photos and rewrites each
+        //     DataFileGroup.owner_package to the clone package name instead of rejecting groups.
+        var mddConfigClass: String? = null
+        classDefForEach { cls ->
+            if (mddConfigClass != null || cls.type.startsWith(EXTENSION_PREFIX)) return@classDefForEach
+            if (cls.photosHasString("debug.photos.enable_mlookup") &&
+                cls.photosHasString("debug.photos.cache_phenotype_config") &&
+                cls.photosHasString("debug.photos.enable_mdd_encryption_at_rest")
+            ) {
+                mddConfigClass = cls.type
+            }
+        }
+        var altPkgGetterName: String? = null
+        val cfgCls = mddConfigClass
+        if (cfgCls != null) {
+            classDefForEach { cls ->
+                if (altPkgGetterName != null || cls.type.startsWith(EXTENSION_PREFIX)) return@classDefForEach
+                if (!cls.photosHasString("3015") ||
+                    !cls.photosHasString(PACKAGE_NAME) ||
+                    !cls.photosHasString("com.google.android.apps.photos.retaildemo.is_pixel_retail_mode")
+                ) {
+                    return@classDefForEach
+                }
+                for (m in cls.methods) {
+                    val insns = m.implementation?.instructions?.toList() ?: continue
+                    if (insns.none { it.photosStringRef() == "3015" }) continue
+                    for (i in insns.indices) {
+                        val ref = insns[i].photosMethodRef() ?: continue
+                        if (ref.definingClass == cfgCls && ref.parameterTypes.isEmpty() && ref.returnType == "Z") {
+                            val nearPhotosLiteral = (i + 1..minOf(i + 6, insns.lastIndex))
+                                .any { insns[it].photosStringRef() == PACKAGE_NAME }
+                            if (nearPhotosLiteral) {
+                                altPkgGetterName = ref.name
+                                break
+                            }
+                        }
+                    }
+                    if (altPkgGetterName != null) break
+                }
+            }
+        }
+        if (cfgCls == null || altPkgGetterName == null) {
+            throw PatchException("Photos: Alternate-package MDD compatibility getter not found.")
+        }
+        val mutAltPkgGetter = mutableClassDefBy(cfgCls).methods.single {
+            it.name == altPkgGetterName && it.parameterTypes.isEmpty() && it.returnType == "Z"
+        }
+        val retReg = if (mutAltPkgGetter.photosLocalRegisterCount() >= 1) "v0" else "p0"
+        mutAltPkgGetter.addInstructions(
+            0,
+            """
+                const/4 $retReg, 0x1
+                return $retReg
+            """.trimIndent(),
+        )
+        runState.cloneAltPkgClass = cfgCls
+        runState.cloneAltPkgMethod = altPkgGetterName
     }
 
     finalize {
         val runState = currentPhotosState()
         val renamedMap = runState.cloneRenamedMap
         val targetPkg = runState.cloneTargetPkg
+        val altPkgCls = runState.cloneAltPkgClass
+        val altPkgMethod = runState.cloneAltPkgMethod
         PhotosPatchKernel.rewriteDexStringLiterals(
             skipMethod = { m ->
                 val insns = m.implementation?.instructions
@@ -663,16 +898,25 @@ val photosChangePackageNamePatch = patch(
                     var hasPhenotypePrefs = false
                     var hasPhotosLiteral = false
                     var callsGetPackageName = false
+                    var callsAltPkgGetter = false
                     for (insn in insns) {
                         val s = insn.photosStringRef()
                         if (s == "$PACKAGE_NAME.phenotype") hasPhenotypePrefs = true
                         if (s == PACKAGE_NAME) hasPhotosLiteral = true
                         val ref = insn.photosMethodRef()
-                        if (ref != null && ref.definingClass == "Landroid/content/Context;" && ref.name == "getPackageName") {
-                            callsGetPackageName = true
+                        if (ref != null) {
+                            if (ref.definingClass == "Landroid/content/Context;" && ref.name == "getPackageName") {
+                                callsGetPackageName = true
+                            }
+                            if (altPkgCls != null && altPkgMethod != null &&
+                                ref.definingClass == altPkgCls && ref.name == altPkgMethod &&
+                                ref.parameterTypes.isEmpty() && ref.returnType == "Z"
+                            ) {
+                                callsAltPkgGetter = true
+                            }
                         }
                     }
-                    hasPhenotypePrefs || (m.parameterTypes.isEmpty() && hasPhotosLiteral && callsGetPackageName)
+                    hasPhenotypePrefs || callsAltPkgGetter || (m.parameterTypes.isEmpty() && hasPhotosLiteral && callsGetPackageName)
                 }
             },
         ) { value ->

@@ -189,6 +189,23 @@ class ZaloExtensionSyncTest {
         )
     }
 
+    @Test
+    fun `RecalledMessageVaultPatch has zero hardcoded R8 descriptors and is wired into Ghost Mode flagship suite`() {
+        val repoRoot = checkNotNull(locateRepoRoot())
+        val patchSrc = File(repoRoot, "patches/src/main/kotlin/app/zaxor/patches/zalo/RecalledMessageVaultPatch.kt").readText()
+        for (forbiddenPin in listOf("Lh04;", "Lz04;", "Lkh7;", "Lsy3;", "Lk4c;")) {
+            assertFalse(patchSrc.contains(forbiddenPin), "Hardcoded R8 descriptor '$forbiddenPin' found in RecalledMessageVaultPatch.kt")
+        }
+        assertTrue(patchSrc.contains("->shouldKeepIncomingRecall("), "Missing single recall hook")
+        assertTrue(patchSrc.contains("->interceptDeferredDeleteBatch("), "Missing deferred batch delete hook")
+        assertTrue(
+            patchSrc.contains("\"drawBubbleFooterText\"") && patchSrc.contains("\"drawMediaPillFooterText\""),
+            "Missing in-place ChatRow bubble & media-pill badge hooks",
+        )
+        val suitesSrc = File(repoRoot, "patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt").readText()
+        assertTrue(suitesSrc.contains("recalledMessageVaultPatch"), "recalledMessageVaultPatch must be bundled in ZaloFlagshipSuites.kt")
+    }
+
     private fun locateRepoRoot(): File? {
         var dir: File? = File(System.getProperty("user.dir")).absoluteFile
         while (dir != null) {

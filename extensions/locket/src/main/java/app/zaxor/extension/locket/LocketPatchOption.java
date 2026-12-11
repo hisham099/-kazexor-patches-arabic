@@ -2932,6 +2932,36 @@ public enum LocketPatchOption {
                     new Preset("100% (Full Privacy)", "100"),
             },
             true
+    ),
+    SWAP_FLASH_TO_GALLERY(
+            "swap_flash_to_gallery",
+            LocketPatchFeature.GALLERY_PHOTO_UPLOAD,
+            "lp_opt_swap_flash_to_gallery",
+            "ic_photo_library",
+            Type.BOOL,
+            0,
+            1,
+            "false",
+            "",
+            "Swap Flash button to Gallery picker",
+            "Replaces the camera Flash icon with a Gallery photo upload button on tap (restart once; long-pressing still toggles continuous LED torch)",
+            new Preset[0],
+            false
+    ),
+    GALLERY_UPLOAD_AUTO_SHUTTER(
+            "gallery_upload_auto_shutter",
+            LocketPatchFeature.GALLERY_PHOTO_UPLOAD,
+            "lp_opt_gallery_upload_auto_shutter",
+            null,
+            Type.BOOL,
+            0,
+            1,
+            "true",
+            "",
+            "Auto-open preview after picking photo",
+            "Automatically triggers Locket's review & caption screen as soon as you select a gallery photo (turn OFF to tap shutter manually)",
+            new Preset[0],
+            true
     );
 
     public enum Type {

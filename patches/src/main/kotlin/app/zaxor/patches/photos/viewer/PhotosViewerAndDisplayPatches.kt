@@ -88,7 +88,7 @@ val photosAmoledDarkThemePatch = patch(
 @Suppress("unused")
 val photosViewerControlsPatch = patch(
     name = "Viewer controls, MX gestures & EXIF HUD",
-    description = "[7 Features] • 120Hz High Refresh Rate (30s thermal/battery guard) • Keep Screen On • MX-Style Outer-Edge Vertical Brightness & Volume Swipes • Live EXIF/Camera Info HUD Chip • Double-Back Exit Guard (API 33+) • Viewer Brightness Boost • OLED Night Comfort Dimmer",
+    description = "[9 Features] • 120Hz High Refresh Rate (30s thermal/battery guard) • Keep Screen On • MX-Style Outer-Edge Vertical Brightness & Volume Swipes • Live EXIF/Camera Info HUD Chip • Double-Back Exit Guard (API 33+) • Viewer Brightness Boost • OLED Night Comfort Dimmer • Viewer Orientation Lock (Portrait/Landscape/Sensor) • Hardware Grayscale Monochrome Viewing Mode",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_PHOTOS)
@@ -154,7 +154,7 @@ private val photosStartMutedOption = booleanOption(
 @Suppress("unused")
 val photosVideoPlaybackControlsPatch = patch(
     name = "Video playback speed, loop & autoplay guard",
-    description = "[5 Features] • Persistent Video Speed Presets (0.5x–2.0x) • Outer-Edge Long-Press 2x Boost • Auto-Loop Videos • Start Videos Muted • Disable Grid Video Autoplay (structural Media3/ExoPlayer + MediaPlayer hooks)",
+    description = "[7 Features] • Persistent Video Speed Presets (0.5x–2.0x) • Outer-Edge Long-Press 2x Boost • Auto-Loop Videos • Start Videos Muted • Disable Grid Video Autoplay (structural Media3/ExoPlayer + MediaPlayer hooks) • Headphone Disconnect Auto-Pause (API 33+ RECEIVER_NOT_EXPORTED) • Session-Local Video Loudness Normalizer (+0..+800 mB)",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_PHOTOS)

@@ -72,13 +72,14 @@ public final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListen
     private final float padY;
     private final float liftGrow;
     private final float bevel;
-    private final float refract;
-    private final float liftRefract;
-    private final float restBlur;
-    private final float dispersion;
+    private final boolean darkTheme;
+    private float refract;
+    private float liftRefract;
+    private float restBlur;
+    private float dispersion;
     private final int tintRgb;
-    private final int restAlpha;
-    private final int liftAlpha;
+    private int restAlpha;
+    private int liftAlpha;
     private final int flatTint;
     private final int hairline;
     private boolean blurMode;
@@ -122,6 +123,7 @@ public final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListen
         this.pill = pill;
         this.tabBar = tabBar;
         this.pager = pager;
+        this.darkTheme = dark;
         Context ctx = pill.getContext();
         touchSlop = ViewConfiguration.get(ctx).getScaledTouchSlop();
         padX = LiquidGlassNav.dpf(pill, COMPACT_PAD_X_DP);
@@ -182,15 +184,35 @@ public final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListen
     }
 
     void applyConfig(LiquidGlassNav.GlassConfig config) {
-        boolean nowBlur = ChatScreenGlass.isSoftBlurEnabled(pill.getContext());
-        if (nowBlur != blurMode) {
-            blurMode = nowBlur;
-            appliedLift = -1f;
-            applyLift(lift);
+        applyConfig(config, false);
+    }
+
+    /**
+     * Propagates live look sliders (blur, refraction, chromatic dispersion, tint) and interaction
+     * toggles into the active tab droplet immediately without recreating the navigation bar.
+     */
+    void applyConfig(LiquidGlassNav.GlassConfig config, boolean forcePrism) {
+        if (config == null) return;
+        blurMode = !forcePrism && ChatScreenGlass.isSoftBlurEnabled(pill.getContext());
+        restBlur = LiquidGlassNav.dpf(pill, Math.max(0f, config.blurDp * 0.55f));
+        refract = LiquidGlassNav.dpf(pill, Math.max(1f, config.refractDp * 0.25f));
+        liftRefract = LiquidGlassNav.dpf(pill, Math.max(4f, config.refractDp * 0.60f));
+        dispersion = Math.max(0f, config.dispersionValue() * 0.35f);
+        int baseTint = config.tintAlpha(darkTheme);
+        if (darkTheme) {
+            restAlpha = Math.max(0x20, Math.min(0xA8, Math.round(baseTint * 0.95f)));
+            liftAlpha = Math.max(0x16, Math.round(restAlpha * 0.62f));
+        } else {
+            restAlpha = Math.max(0x40, Math.min(0xDC, Math.round(0x48 + baseTint * 1.15f)));
+            liftAlpha = Math.max(0x28, Math.round(restAlpha * 0.62f));
         }
+        appliedLift = -1f;
+        applyLift(lift);
         setDropEnabled(config.drop);
         setDragEnabled(config.drag);
         setPressLift(config.press);
+        drop.invalidate();
+        pill.postInvalidateOnAnimation();
     }
 
     void setDropEnabled(boolean enabled) {
@@ -909,17 +931,20 @@ public final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListen
         appliedLift = value;
         if (blurMode) {
             LiquidGlassNav.applySoftBlur(drop, false);
-            drop.setElevation(LiquidGlassNav.dpf(pill, 3f));
+            drop.setBlurRadius(Math.max(restBlur, LiquidGlassNav.dpf(pill, 4f)) * (1f - 0.35f * value));
+            drop.setElevation(LiquidGlassNav.dpf(pill, 2f));
             boolean dark = ZaloUi.isDarkMode(pill.getContext(), pill);
             int accent = ZaloUi.accentColor(dark);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                drop.setOutlineAmbientShadowColor(dark ? 0x80000000 : LiquidGlassNav.withAlpha(accent, 0x38));
-                drop.setOutlineSpotShadowColor(dark ? 0xB0000000 : LiquidGlassNav.withAlpha(accent, 0x52));
+                drop.setOutlineAmbientShadowColor(dark ? 0x50000000 : LiquidGlassNav.withAlpha(accent, 0x30));
+                drop.setOutlineSpotShadowColor(dark ? 0x70000000 : LiquidGlassNav.withAlpha(accent, 0x48));
             }
+            int softAlpha = Math.round(lerp(restAlpha, liftAlpha, value));
+            int softRgb = dark ? (accent & 0x00FFFFFF) : 0xEAF3FF;
             drop.setTints(
-                dark ? 0xFA264C78 : 0xFFEAF3FF,
-                dark ? 0xFF264C78 : 0xFFEAF3FF,
-                LiquidGlassNav.withAlpha(accent, dark ? 0x78 : 0x58)
+                (softAlpha << 24) | softRgb,
+                flatTint,
+                LiquidGlassNav.withAlpha(accent, dark ? 0x70 : 0x52)
             );
             return;
         }

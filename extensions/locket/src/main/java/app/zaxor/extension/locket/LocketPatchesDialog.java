@@ -1367,6 +1367,33 @@ final class LocketPatchesDialog extends Dialog {
                                     && LocketPatchesSettings.isActive(LocketPatchFeature.PRO_COLOR_TONE_STUDIO)
                     );
                 }
+                if (feature == LocketPatchFeature.GALLERY_PHOTO_UPLOAD) {
+                    TextView galSub = ui.addActionRow(
+                            card,
+                            "ic_photo_library",
+                            LocketTheme.COLOR_GOLD,
+                            LocketTheme.COLOR_GOLD_TINT,
+                            LocketI18n.tr("🖼️ Chọn & Đăng ảnh từ Thư viện ngay", "🖼️ Pick & Upload Gallery Photo Now"),
+                            LocketI18n.tr(
+                                    "Mở thư viện ảnh an toàn (không cần quyền bộ nhớ), tự áp bộ lọc/No-Crop và nạp thẳng vào màn hình gửi Locket",
+                                    "Open system photo picker (zero storage permissions), apply active filters/No-Crop, and load straight into Locket review"
+                            ),
+                            LocketTheme.COLOR_WHITE,
+                            () -> {
+                                dismiss();
+                                LocketGalleryPhotoUploader.openPhotoPicker(hostActivity);
+                            }
+                    );
+                    View galRow = (View) galSub.getParent().getParent();
+                    registerSearchEntry(
+                            galRow,
+                            null,
+                            LocketI18n.sectionHeader(section) + " " + featTitle + " gallery photo upload flash swap thu vien up anh nut flash picker",
+                            "",
+                            () -> LocketPatchesSettings.isApplied(LocketPatchFeature.GALLERY_PHOTO_UPLOAD)
+                                    && LocketPatchesSettings.isActive(LocketPatchFeature.GALLERY_PHOTO_UPLOAD)
+                    );
+                }
                 if (feature == LocketPatchFeature.TEXT_STATUS_STUDIO) {
                     TextView tsSub = ui.addActionRow(
                             card,

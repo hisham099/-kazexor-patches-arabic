@@ -15,6 +15,8 @@ public class ZaxorMapsExtensionTest {
     @Before
     public void resetStaticFlags() {
         ZaxorMapsPrefs.MASTER_PAUSED = false;
+        ZaxorMapsPrefs.FLOATING_PILL = true;
+        ZaxorMapsPrefs.HIGH_REFRESH = true;
         ZaxorMapsPrefs.PIP_ENABLED = true;
         ZaxorMapsPrefs.NO_LIVE_UPDATE = false;
         ZaxorMapsPrefs.KEEP_AWAKE = false;
@@ -22,25 +24,12 @@ public class ZaxorMapsExtensionTest {
         ZaxorMapsPrefs.LIVE_HUD = false;
         ZaxorMapsPrefs.HUD_IMPERIAL = false;
         ZaxorMapsPrefs.CLEAN_SHARE = true;
-        ZaxorMapsPrefs.ELEVATE_NAV_BUTTONS = true;
-        ZaxorMapsPrefs.ELEVATE_NAV_DP = 165;
-        ZaxorMapsPrefs.SHOW_NAV_ICONS = true;
-        ZaxorMapsPrefs.NAVATAR_ALL_MODES = true;
-        ZaxorMapsPrefs.AA_ANY_MODE = true;
-        ZaxorMapsPrefs.AA_ALWAYS_TWO_WHEELER = false;
-        ZaxorMapsPrefs.AA_SKIP_PRIVATE_CAR = true;
-        ZaxorMapsPrefs.BYD_BATTERY_CARD = true;
         ZaxorMapsPrefs.SHORT_LINK_EXPAND = true;
         ZaxorMapsPrefs.NAV_AUDIO_CHANNEL = MapsAudioRouting.CHANNEL_AUTO_BYD;
         ZaxorMapsPrefs.TTS_ENHANCEMENT = true;
-        ZaxorMapsPrefs.BYD_MOTION_SENSORS = true;
-        ZaxorMapsPrefs.EV_BATTERY_ICON = true;
+        ZaxorMapsPrefs.TTS_SYSTEM_ENGINE = false;
         ZaxorMapsPrefs.BLOCK_UPDATES = true;
         ZaxorMapsPrefs.SPOOF_INSTALLER = true;
-        ZaxorMapsPrefs.ALWAYS_SCALEBAR = true;
-        ZaxorMapsPrefs.HIDE_LIVE_VIEW = false;
-        ZaxorMapsPrefs.UNLOCK_SPEED_LIMITS = true;
-        ZaxorMapsPrefs.UNLOCK_3D_NAV = true;
         ZaxorMapsPrefs.VIRTUAL_LOC_MODE = 0;
         ZaxorMapsPrefs.VIRTUAL_LOC_JITTER_M = 500;
         ZaxorMapsPrefs.VIRTUAL_LOC_COORDS = "21.028511, 105.854165";
@@ -53,12 +42,7 @@ public class ZaxorMapsExtensionTest {
         ZaxorMapsPrefs.IMMERSIVE_MODE = false;
         ZaxorMapsPrefs.FONT_SCALE_PCT = 0;
         ZaxorMapsPrefs.DOUBLE_BACK_EXIT = false;
-        ZaxorMapsPrefs.HIDE_WATERMARK = false;
-        ZaxorMapsPrefs.DISABLE_VIDEO_AUTOPLAY = true;
         ZaxorMapsPrefs.DISABLE_SURVEYS = true;
-        ZaxorMapsPrefs.ALLOW_OFFLINE_MOBILE = false;
-        ZaxorMapsPrefs.UNLOCK_SPEED_CAM_ALERTS = true;
-        ZaxorMapsPrefs.HIDE_ASK_MAPS = true;
         ZaxorMapsPrefs.DENSITY_SCALE_PCT = 0;
         ZaxorMapsPrefs.EXTERNAL_LINKS = true;
         ZaxorMapsPrefs.AUTO_NIGHT_DIMMER = false;
@@ -75,6 +59,16 @@ public class ZaxorMapsExtensionTest {
         ZaxorMapsPrefs.THERMAL_SHIELD_ENABLED = false;
         ZaxorMapsPrefs.THERMAL_THRESHOLD_C = MapsThermalShield.DEFAULT_THRESHOLD_C;
         ZaxorMapsPrefs.THERMAL_AUTO_DIM = true;
+        ZaxorMapsPrefs.LOCAL_TIMELINE_ENABLED = false;
+        ZaxorMapsPrefs.SPEED_CAM_RADAR_ENABLED = false;
+        ZaxorMapsPrefs.SPEED_CAM_RADIUS_M = 500;
+        ZaxorMapsPrefs.SPEEDING_CHIME_ENABLED = false;
+        ZaxorMapsPrefs.EXTERNAL_ALERT_BRIDGE = false;
+        ZaxorMapsPrefs.FLOATING_MEDIA_STRIP = false;
+        ZaxorMapsPrefs.MAP_REGION_CODE = "";
+        ZaxorMapsPrefs.JAVA_PROXY_TYPE = "DIRECT";
+        ZaxorMapsPrefs.JAVA_PROXY_HOST = "";
+        ZaxorMapsPrefs.JAVA_PROXY_PORT = 0;
         MapsDoubleBackExit.resetForTest();
         MapsAppLock.resetForTest();
         MapsGpxRecorder.clearTrip();
@@ -144,13 +138,13 @@ public class ZaxorMapsExtensionTest {
         assertFalse(exported.has("prev_dark_mode"));
         assertFalse(exported.has("elevenlabs_api_key"));
 
-        // Import rejects sensitive keys, wrong types, and clamps dp bounds
+        // Import rejects sensitive keys, wrong types, and clamps numeric bounds
         String malicious = "{\"schema\":\"zaxor-maps-settings-v1\","
-                + "\"zaxor\":{\"keep_awake\":true,\"elevate_nav_dp\":999,\"live_hud\":\"bad_type\",\"api_key\":\"x\"}}";
+                + "\"zaxor\":{\"keep_awake\":true,\"maps_speed_cam_radius_m\":9999,\"live_hud\":\"bad_type\",\"api_key\":\"x\"}}";
         Map<String, Object> parsed = ZaxorMapsPrefs.validateImportForTest(malicious);
         assertNotNull(parsed);
         assertEquals(Boolean.TRUE, parsed.get("zaxor.keep_awake"));
-        assertEquals(400, parsed.get("zaxor.elevate_nav_dp"));
+        assertEquals(2000, parsed.get("zaxor.maps_speed_cam_radius_m"));
         assertFalse(parsed.containsKey("zaxor.live_hud"));
         assertFalse(parsed.containsKey("zaxor.api_key"));
     }
@@ -319,29 +313,25 @@ public class ZaxorMapsExtensionTest {
         assertTrue(gpx.contains("lat=\"21.028500\" lon=\"105.854100\""));
         assertTrue(gpx.contains("<ele>12.0</ele>"));
 
-        // Strict JSON allowlist clamps Wave 3 ints, validates region/source/tiles, and excludes security boundaries
+        // Strict JSON allowlist clamps Wave 3 ints, validates region/proxy, and excludes security boundaries
         String backup = "{\"schema\":\"zaxor-maps-settings-v1\",\"zaxor\":{"
                 + "\"font_scale_pct\":999,\"night_dimmer_pct\":99,\"brightness_boost_pct\":150,"
                 + "\"master_pause\":true,\"app_lock_enabled\":true,\"app_lock_timeout_sec\":3600,"
-                + "\"privacy_shield_mode\":0,\"virtual_loc_coords\":\"0,0\",\"always_scalebar\":true},"
-                + "\"ungoogled\":{\"map_region\":\"INVALID\",\"location_source\":\"evil\","
-                + "\"nav_tile_left\":-999,\"nav_tile_bottom\":999999,\"speeding_chime\":99}}";
+                + "\"privacy_shield_mode\":0,\"virtual_loc_coords\":\"0,0\",\"maps_region_code\":\"VN\","
+                + "\"maps_proxy_host\":\"127.0.0.1\",\"local_places_vault_json\":\"secret\"}}";
         Map<String, Object> parsed = ZaxorMapsPrefs.validateImportForTest(backup);
         assertNotNull(parsed);
         assertEquals(160, parsed.get("zaxor.font_scale_pct"));
         assertEquals(75, parsed.get("zaxor.night_dimmer_pct"));
         assertEquals(100, parsed.get("zaxor.brightness_boost_pct"));
-        assertEquals(Boolean.TRUE, parsed.get("zaxor.always_scalebar"));
+        assertEquals("VN", parsed.get("zaxor.maps_region_code"));
         assertFalse(parsed.containsKey("zaxor.master_pause"));
         assertFalse(parsed.containsKey("zaxor.app_lock_enabled"));
         assertFalse(parsed.containsKey("zaxor.app_lock_timeout_sec"));
         assertFalse(parsed.containsKey("zaxor.privacy_shield_mode"));
         assertFalse(parsed.containsKey("zaxor.virtual_loc_coords"));
-        assertFalse(parsed.containsKey("ungoogled.map_region"));
-        assertFalse(parsed.containsKey("ungoogled.location_source"));
-        assertFalse(parsed.containsKey("ungoogled.speeding_chime"));
-        assertFalse(parsed.containsKey("ungoogled.nav_tile_left"));
-        assertFalse(parsed.containsKey("ungoogled.nav_tile_bottom"));
+        assertFalse(parsed.containsKey("zaxor.maps_proxy_host"));
+        assertFalse(parsed.containsKey("zaxor.local_places_vault_json"));
 
         // O(1) longitude normalization & Plus Code edge cases (no infinite loop on 1e18 / Infinity / nextDown(180))
         assertEquals(0.0, MapsVirtualLocation.normalizeLng(Double.POSITIVE_INFINITY), 1e-9);
@@ -495,11 +485,11 @@ public class ZaxorMapsExtensionTest {
         assertFalse(MapsVietnamAlerts.isSupportedPackage("com.evil.spoof"));
         assertNull(MapsVietnamAlerts.bindActionFor("com.evil.spoof"));
 
-        // 7. Wave 4 JSON backup allowlist: clamps new ints, rejects bad provider, strips parking_* PII
+        // 7. Wave 4 JSON backup allowlist: clamps new ints, rejects bad provider/region, strips parking_* PII
         String wave4Json = "{\"schema\":\"zaxor-maps-settings-v1\",\"zaxor\":{"
                 + "\"density_scale_pct\":999,\"auto_night_start_hr\":99,\"auto_night_end_hr\":-5,"
                 + "\"trip_consumption_x10\":999,\"trip_unit_price\":999999,\"trip_currency\":\"USD\","
-                + "\"vietmap_provider\":\"com.evil.app\",\"hide_watermark\":true,"
+                + "\"vietmap_provider\":\"com.evil.app\",\"maps_region_code\":\"BAD\","
                 + "\"parking_lat\":\"21.0\",\"parking_note\":\"Secret Home\"}}";
         Map<String, Object> w4 = ZaxorMapsPrefs.validateImportForTest(wave4Json);
         assertNotNull(w4);
@@ -509,7 +499,7 @@ public class ZaxorMapsExtensionTest {
         assertEquals(400, w4.get("zaxor.trip_consumption_x10"));
         assertEquals(200_000, w4.get("zaxor.trip_unit_price"));
         assertEquals("USD", w4.get("zaxor.trip_currency"));
-        assertEquals(Boolean.TRUE, w4.get("zaxor.hide_watermark"));
+        assertFalse(w4.containsKey("zaxor.maps_region_code"));
         assertFalse(w4.containsKey("zaxor.vietmap_provider"));
         assertFalse(w4.containsKey("zaxor.parking_lat"));
         assertFalse(w4.containsKey("zaxor.parking_note"));

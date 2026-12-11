@@ -24,6 +24,7 @@ internal object MapsConstants {
     const val RUNTIME_CLASS = "Lapp/zaxor/extension/maps/MapsX0RRuntime;"
     const val PREFS_CLASS = "Lapp/zaxor/extension/maps/ZaxorMapsPrefs;"
     const val SETTINGS_ACTIVITY_NAME = "app.zaxor.extension.maps.MapsX0RSettingsActivity"
+    const val OLED_POWER_SAVER_ACTIVITY_NAME = "app.zaxor.extension.maps.MapsOledPowerSaverActivity"
 
     const val MAPS_LATEST_VERSION = "26.49.00.1032234246"
     const val MAPS_LATEST_VERSION_CODE = 1068916962

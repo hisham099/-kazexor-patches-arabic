@@ -15,8 +15,13 @@ import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+
+private const val ZALO_REACTION_PICKER_CONTAINER_VIEW =
+    "Lcom/zing/zalo/ui/widget/reaction/ReactionPickerContainerView;"
 
 private object ReactionControlsMeasureFingerprint : Fingerprint(
     definingClass = ZALO_REACTION_PICKER_VIEW,
@@ -61,25 +66,102 @@ internal val reactionControlsPatch = patch {
         }
         val modelDescriptor = sendMethod.parameterTypes[0].toString()
         val modelBinaryName = modelDescriptor.removePrefix("L").removeSuffix(";").replace('/', '.')
+        val modelCls = classDefBy(modelDescriptor)
+        val factoryMethod = modelCls.methods.singleOrNull { m ->
+            AccessFlags.STATIC.isSet(m.accessFlags) &&
+                m.returnType == modelDescriptor &&
+                m.parameterTypes.size == 4 &&
+                m.parameterTypes[0].toString() == "I" &&
+                m.parameterTypes[1].toString() == "I" &&
+                m.parameterTypes[2].toString() == "Ljava/lang/String;" &&
+                m.parameterTypes[3].toString() == "J"
+        }
         val pickerCls = classDefBy(ZALO_REACTION_PICKER_VIEW)
+        val pickerSourceField = pickerCls.instanceFields
+            .singleOrNull { it.type == "Ljava/lang/String;" }?.name
+            ?: (baseInit.implementation?.instructions ?: emptyList()).mapNotNull { ins ->
+                val ref = (ins as? ReferenceInstruction)?.reference as? FieldReference
+                if (ref != null && ref.definingClass == ZALO_REACTION_PICKER_VIEW &&
+                    ref.type == "Ljava/lang/String;"
+                ) ref.name else null
+            }.distinct().singleOrNull()
+            ?: ""
+
+        // Structurally disambiguate dismiss ()V (c2) from remove-all ()V (h2) on the listener interface:
+        // In ReactionPickerView, dismiss ()V is invoked directly before the (Ljava/lang/String;)V expand
+        // method (i4) AND called more often than remove-all. Never rely on alphabetical order.
         val voidListenerMethods = listenerCls.methods
             .filter { it.parameterTypes.isEmpty() && it.returnType == "V" }
             .map { it.name }
             .toSet()
-        val dismissMethod = pickerCls.methods.flatMap { m ->
-            (m.implementation?.instructions ?: emptyList()).mapNotNull { ins ->
-                val ref = (ins as? ReferenceInstruction)?.reference as? MethodReference
-                if (ref != null && ref.definingClass == listenerType && ref.parameterTypes.isEmpty() &&
-                    ref.returnType == "V" && ref.name in voidListenerMethods
-                ) ref.name else null
+        val expandListenerMethods = listenerCls.methods
+            .filter { it.parameterTypes.size == 1 && it.parameterTypes[0].toString() == "Ljava/lang/String;" && it.returnType == "V" }
+            .map { it.name }
+            .toSet()
+        val callCounts = LinkedHashMap<String, Int>()
+        var dismissBeforeExpand: String? = null
+        for (m in pickerCls.methods) {
+            val insns = m.implementation?.instructions?.toList() ?: continue
+            for (idx in insns.indices) {
+                val ref = (insns[idx] as? ReferenceInstruction)?.reference as? MethodReference ?: continue
+                if (ref.definingClass != listenerType) continue
+                if (ref.parameterTypes.isEmpty() && ref.returnType == "V" && ref.name in voidListenerMethods) {
+                    callCounts[ref.name] = (callCounts[ref.name] ?: 0) + 1
+                }
+                if (ref.name in expandListenerMethods && idx > 0) {
+                    for (back in 1..minOf(4, idx)) {
+                        val prevRef = (insns[idx - back] as? ReferenceInstruction)?.reference as? MethodReference
+                        if (prevRef != null && prevRef.definingClass == listenerType &&
+                            prevRef.parameterTypes.isEmpty() && prevRef.returnType == "V" &&
+                            prevRef.name in voidListenerMethods
+                        ) {
+                            dismissBeforeExpand = prevRef.name
+                            break
+                        }
+                    }
+                }
             }
-        }.distinct().let { hits ->
-            hits.singleOrNull() ?: voidListenerMethods.minOrNull()
         }
+        val dismissMethod = dismissBeforeExpand
+            ?: callCounts.entries.maxByOrNull { it.value }?.key
+            ?: voidListenerMethods.singleOrNull()
         check(!dismissMethod.isNullOrEmpty()) { "Could not resolve dismiss method on $listenerType" }
         bakeStringStub(REACTION_CONTROLS, "bakedReactionModelClass", modelBinaryName)
+        bakeStringStub(REACTION_CONTROLS, "bakedReactionFactoryMethod", factoryMethod?.name ?: "")
+        bakeStringStub(REACTION_CONTROLS, "bakedPickerSourceField", pickerSourceField)
         bakeStringStub(REACTION_CONTROLS, "bakedListenerSendMethod", sendMethod.name)
         bakeStringStub(REACTION_CONTROLS, "bakedListenerDismissMethod", dismissMethod)
+
+        // Hook ReactionPickerContainerView's hit-test method so tapping the "+ Emoji bất kỳ" button
+        // below the reaction bubble is NOT treated as an outside tap that immediately dismisses the picker.
+        val containerCls = mutableClassDefBy(ZALO_REACTION_PICKER_CONTAINER_VIEW)
+        val containerHitTest = containerCls.methods.single { m ->
+            m.returnType == "Z" &&
+                m.parameterTypes.size == 1 &&
+                m.parameterTypes[0].toString() == "Landroid/view/MotionEvent;" &&
+                m.name != "dispatchHoverEvent" &&
+                m.name != "onInterceptTouchEvent" &&
+                (m.implementation?.instructions ?: emptyList()).any { ins ->
+                    val ref = (ins as? ReferenceInstruction)?.reference as? MethodReference
+                    ref != null && ref.definingClass == "Landroid/graphics/Rect;" && ref.name == "contains"
+                } &&
+                (m.implementation?.instructions ?: emptyList()).any { ins ->
+                    val ref = (ins as? ReferenceInstruction)?.reference as? MethodReference
+                    ref != null && ref.definingClass == ZALO_REACTION_PICKER_CONTAINER_VIEW && ref.name == "onClick"
+                }
+        }
+        val containerFirst = checkNotNull(containerHitTest.implementation).instructions.first()
+        containerHitTest.addInstructionsWithLabels(
+            0,
+            """
+                invoke-static/range {p0 .. p1}, $REACTION_CONTROLS->isTouchOnCustomEmojiButton(Landroid/view/ViewGroup;Landroid/view/MotionEvent;)Z
+                move-result v0
+                if-eqz v0, :zaxor_allow_reaction_container_hit_test
+                const/4 v0, 0x0
+                return v0
+            """.trimIndent(),
+            ExternalLabel("zaxor_allow_reaction_container_hit_test", containerFirst),
+        )
 
         fun hookVoidExits(method: MutableMethod, helperName: String) {
             val hooked = app.zaxor.patches.shared.insertSafeReturnVoidHook(
@@ -117,7 +199,7 @@ internal val reactionControlsPatch = patch {
             ExternalLabel("zaxor_allow_quick_heart_ctrl", qhFirst),
         )
 
-        registerHooks(PatchId.REACTION_CONTROLS, baseInit, onMeasure, onLayoutWrapper, quickHeart)
+        registerHooks(PatchId.REACTION_CONTROLS, baseInit, onMeasure, onLayoutWrapper, quickHeart, containerHitTest)
         attachZaxorSettings("attachReactionControls")
     }
 }

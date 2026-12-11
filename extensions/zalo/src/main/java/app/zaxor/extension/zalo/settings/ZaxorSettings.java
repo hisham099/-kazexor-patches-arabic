@@ -508,4 +508,12 @@ public final class ZaxorSettings {
     public static void attachOledNightDimmer(View root, View anchor) {
         ZaxorSettingsPage.attach3(root, anchor, ZaxorSettingsPage.FEATURE3_OLED_NIGHT_DIMMER);
     }
+
+    public static void attachRecalledMessageVault(View root, View anchor) {
+        ZaxorSettingsPage.attach3(root, anchor, ZaxorSettingsPage.FEATURE3_RECALLED_MESSAGE_VAULT);
+    }
+
+    public static void attachChatHeads(View root, View anchor) {
+        ZaxorSettingsPage.attach3(root, anchor, ZaxorSettingsPage.FEATURE3_CHAT_HEADS);
+    }
 }

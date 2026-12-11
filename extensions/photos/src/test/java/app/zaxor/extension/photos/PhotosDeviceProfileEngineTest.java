@@ -489,6 +489,21 @@ public class PhotosDeviceProfileEngineTest {
         assertNull("Concurrent hot-path error: " + failure.get(), failure.get());
     }
 
+    @Test
+    public void testMicroGPhenotypePeriodicBootstrapThrottle() {
+        long t0 = 1_796_900_000_000L;
+        assertTrue("Empty Phenotype store must always trigger bootstrap",
+                PhotosRuntime.shouldTriggerPhenotypeBootstrap(true, t0, t0 + 1000L));
+        assertTrue("Never-synced non-empty store must trigger once to refresh stale pre-upgrade flags",
+                PhotosRuntime.shouldTriggerPhenotypeBootstrap(false, 0L, t0));
+        assertFalse("Recently synced store (<24h) must not spam broadcasts",
+                PhotosRuntime.shouldTriggerPhenotypeBootstrap(false, t0, t0 + 3_600_000L));
+        assertTrue("Stale store (>=24h) must trigger periodic MicroG Phenotype refresh",
+                PhotosRuntime.shouldTriggerPhenotypeBootstrap(false, t0, t0 + PhotosRuntime.PHENOTYPE_REFRESH_INTERVAL_MS));
+        assertTrue("Clock rollback must recover safely",
+                PhotosRuntime.shouldTriggerPhenotypeBootstrap(false, t0 + 10_000L, t0));
+    }
+
     private static final class MapPrefs implements SharedPreferences {
         private final Map<String, Object> data = new HashMap<>();
 

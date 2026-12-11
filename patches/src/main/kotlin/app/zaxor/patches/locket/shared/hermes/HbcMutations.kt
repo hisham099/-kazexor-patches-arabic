@@ -409,6 +409,7 @@ sealed interface HermesMutation {
         val configKey: String = "torchMode",
         val holdDelayValueKey: String = "delayLongPress",
         val autoOffValueKey: String = "enableTorch",
+        val flashGalleryValueKey: String = "ic_photo_library",
         override val label: String = "AlwaysOnTorch($configKey)",
     ) : HermesMutation
 
@@ -1427,7 +1428,9 @@ object HermesPatcher {
                     add("isCameraRollEnabled"); add("onCameraRollPress"); add("flashAvailable")
                     add("GOLD_PRIMARY"); add("ic_flash_big_off"); add("ic_flash_big_on")
                     add("IconButton"); add("iconContainer"); add("borderRadius")
-                    add(m.configKey); add(m.holdDelayValueKey); add(m.autoOffValueKey)
+                    add("locket"); add(":"); add("gallery"); add("pick")
+                    add("ic_photo_library"); add("VolumeKeyModule"); add("addListener")
+                    add(m.configKey); add(m.holdDelayValueKey); add(m.autoOffValueKey); add(m.flashGalleryValueKey)
                     add("__turboModuleProxy"); add("nativeModuleProxy"); add("RNFBConfigModule")
                     add("getConstants")
                 }

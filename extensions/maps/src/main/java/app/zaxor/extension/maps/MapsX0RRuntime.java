@@ -58,9 +58,9 @@ public final class MapsX0RRuntime {
         appRef = app;
         try {
             ZaxorMapsPrefs.refresh(app);
+            MapsRegionAndProxy.applyRegionOverride();
+            MapsRegionAndProxy.syncJavaProxySelector();
             MapsWindowSecurity.installLifecycle(app);
-            MapsSpeedCameraRadarEngine.registerAlertReceiver(app);
-            MapsNetworkAndRegionToolkit.applyProxySelector(app);
             ZaxorMapsPrefs.recordHit("runtime.app_create");
             app.registerActivityLifecycleCallbacks(new LifecycleCoordinator());
         } catch (Throwable ignored) {}
@@ -237,7 +237,7 @@ public final class MapsX0RRuntime {
     }
 
     private static void attachFloatingPill(final Activity activity) {
-        if (activity == null || activity instanceof MapsX0RSettingsActivity) return;
+        if (activity == null || activity instanceof MapsX0RSettingsActivity || activity instanceof MapsOledPowerSaverActivity) return;
         if (!MapsWindowSecurity.isMainMapsActivity(activity)) return;
         if (!ZaxorMapsPrefs.auroraHubPatched() || !ZaxorMapsPrefs.floatingPillPatched()) return;
         try {
@@ -333,7 +333,7 @@ public final class MapsX0RRuntime {
                 ZaxorMapsPrefs.refresh(activity);
                 MapsAppLock.onResume(activity);
                 MapsPrivacyShield.onResume(activity);
-                if (activity instanceof MapsX0RSettingsActivity) return;
+                if (activity instanceof MapsX0RSettingsActivity || activity instanceof MapsOledPowerSaverActivity) return;
                 applyHighRefreshRate(activity);
                 MapsKeepAwake.apply(activity);
                 MapsDisplayControl.onResume(activity);
@@ -346,10 +346,8 @@ public final class MapsX0RRuntime {
                 MapsThermalShield.onActivityResume(activity);
                 MapsWaveVController.onActivityResume(activity);
                 MapsVietmapWidget.onForegroundResume(activity);
-                MapsUiDeclutterAndOledEngine.onActivityResume(activity);
-                MapsPowerSaverCockpitMode.syncOverlay(activity, null);
-                MapsMediaAndVoiceControlEngine.attachMediaBarIfEnabled(activity);
-                MapsMediaAndVoiceControlEngine.warmUpTts(activity);
+                MapsSpeedCameraRadar.onForegroundResume(activity);
+                MapsFloatingMediaStrip.onForegroundResume(activity);
                 attachFloatingPill(activity);
             } catch (Throwable ignored) {}
         }
@@ -359,7 +357,7 @@ public final class MapsX0RRuntime {
             try {
                 MapsAppLock.onPause(activity);
                 MapsPrivacyShield.onPause(activity);
-                if (activity instanceof MapsX0RSettingsActivity) return;
+                if (activity instanceof MapsX0RSettingsActivity || activity instanceof MapsOledPowerSaverActivity) return;
                 MapsScreenComfort.onPause(activity);
                 MapsLiveHud.onPause(activity);
                 MapsGpxRecorder.onActivityPause(activity);
@@ -368,7 +366,8 @@ public final class MapsX0RRuntime {
                 MapsDrivingGuard.onActivityPause(activity);
                 MapsThermalShield.onActivityPause(activity);
                 MapsVietmapWidget.onForegroundPause();
-                MapsUiDeclutterAndOledEngine.onActivityPause(activity);
+                MapsSpeedCameraRadar.onForegroundPause(activity);
+                MapsFloatingMediaStrip.onForegroundPause(activity);
             } catch (Throwable ignored) {}
         }
 
