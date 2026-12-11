@@ -325,8 +325,15 @@ public final class InstagramArabicFeatures {
         descriptions.put(id, description);
     }
 
-    public static String title(String id) { return TITLES.get(id); }
-    public static String description(String id) { return DESCRIPTIONS.get(id); }
+    private static String lookup(Map<String, String> values, String id) {
+        if (id == null) return null;
+        String value = values.get(id);
+        if (value != null) return value;
+        return values.get(id.toUpperCase(java.util.Locale.ROOT));
+    }
+
+    public static String title(String id) { return lookup(TITLES, id); }
+    public static String description(String id) { return lookup(DESCRIPTIONS, id); }
     public static int translatedTitleCount() { return TITLES.size(); }
     public static int translatedDescriptionCount() { return DESCRIPTIONS.size(); }
 }
