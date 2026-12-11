@@ -1,3 +1,9 @@
+## [1.104.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.103.0...v1.104.0) (2026-12-11)
+
+### ✨ New Features
+
+* **maps:** add 6 clean-room Maps Pro engines and expand to 20 flagship suites ([e09b03d](https://github.com/k4z3x0r/kazexor-patches/commit/e09b03d2a2ef1a9ade6efa028798712d2e76e2d2))
+
 ## [1.104.0-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.103.0...v1.104.0-dev.1) (2026-12-11)
 
 ### ✨ New Features
