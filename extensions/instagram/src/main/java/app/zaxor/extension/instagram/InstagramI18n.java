@@ -3,7 +3,7 @@ package app.zaxor.extension.instagram;
 import app.zaxor.aurora.AuroraI18n;
 
 /**
- * Trilingual Vietnamese / Turkish / English localization helper with diacritic-insensitive search folding.
+ * Vietnamese / Turkish / English / Arabic localization helper with diacritic-insensitive search folding.
  */
 public final class InstagramI18n {
     private InstagramI18n() {
@@ -15,6 +15,12 @@ public final class InstagramI18n {
         return AuroraI18n.isVietnamese(lang);
     }
 
+    public static boolean isArabic() {
+        String lang = InstagramSettings.getLanguage();
+        AuroraI18n.syncActiveLanguageMode(lang);
+        return "ar".equals(AuroraI18n.resolveEffective(lang).split("-")[0]);
+    }
+
     public static boolean isTurkish() {
         String lang = InstagramSettings.getLanguage();
         AuroraI18n.syncActiveLanguageMode(lang);
@@ -24,6 +30,9 @@ public final class InstagramI18n {
     public static String t(String vi, String en) {
         String lang = InstagramSettings.getLanguage();
         AuroraI18n.syncActiveLanguageMode(lang);
+        if (isArabic()) {
+            return InstagramArabicDictionary.translate(en);
+        }
         return AuroraI18n.selectEnViOrTr(lang, en, vi);
     }
 
