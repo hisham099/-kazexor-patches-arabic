@@ -20,7 +20,9 @@ import app.zaxor.patches.maps.shared.MapsConstants.COMPATIBILITY_MAPS
 import app.zaxor.patches.maps.shared.MapsConstants.EXTENSION_FILE
 import app.zaxor.patches.maps.shared.MapsConstants.SETTINGS_ACTIVITY_NAME
 import app.zaxor.patches.maps.shared.MapsPatchKernel.applyMapsDefault
+import app.zaxor.patches.maps.shared.MapsPatchKernel.ensureMapsApiIdentityBridged
 import app.zaxor.patches.maps.shared.MapsPatchKernel.ensureMapsLifecycleHooked
+import app.zaxor.patches.maps.shared.MapsPatchKernel.ensurePlayServicesSelfCheckBypassed
 import app.zaxor.patches.maps.shared.MapsPatchKernel.markMapsPatched
 import app.zaxor.patches.maps.shared.mapsEl
 import org.w3c.dom.Element
@@ -42,7 +44,7 @@ private val mapsDefaultLanguageOption = stringOption(
 @Suppress("unused")
 val mapsAuroraHubSuitePatch = patch(
     name = "Maps X0R Aurora v5.1 Hub & Android 18 Guard",
-    description = "[8 Features] • 100% Clean-Room Application Lifecycle Bootstrap (Zero Obfuscated Anchors) • Android 15–18 Beta Edge-to-Edge, PendingIntent & Receiver Guard • Aurora X0R v5.1 Spatial Glass Hub (248 Locales / 17 RTL) • Draggable Floating X0R Hub Pill & zaxor-maps://settings Deep Link • 1-Tap Smart Scenarios & Undo • 1-Tap Safe Mode & Crash Flight Recorder • Portable .kxprof & SAF JSON Backup • Opt-In X0R Update Radar & PII-Redacted Diagnostics",
+    description = "[9 Features] • 100% Clean-Room Application Lifecycle Bootstrap (Zero Obfuscated Anchors) • Clean-Room Maps API Identity Bridge (X-Android-Package/X-Android-Cert & Self-Cert Digest) & Play Services Check Guard • Android 15–18 Beta Edge-to-Edge, PendingIntent & Receiver Guard • Aurora X0R v5.1 Spatial Glass Hub (248 Locales / 17 RTL) • Draggable Floating X0R Hub Pill & zaxor-maps://settings Deep Link • 1-Tap Smart Scenarios & Undo • 1-Tap Safe Mode & Crash Flight Recorder • Portable .kxprof & SAF JSON Backup • Opt-In X0R Update Radar & PII-Redacted Diagnostics",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_MAPS)
@@ -52,6 +54,8 @@ val mapsAuroraHubSuitePatch = patch(
 
     execute {
         ensureMapsLifecycleHooked()
+        ensureMapsApiIdentityBridged()
+        ensurePlayServicesSelfCheckBypassed()
         applyMapsDefault("maps_language", mapsDefaultLanguageOption.value ?: "auto")
         markMapsPatched("auroraHubPatched", "floatingPillPatched", "drivingProfilesPatched")
 

@@ -57,6 +57,7 @@ public final class MapsX0RRuntime {
         if (app == null || !INITIALIZED.compareAndSet(false, true)) return;
         appRef = app;
         try {
+            MapsApiIdentityBridge.initialize(app);
             ZaxorMapsPrefs.refresh(app);
             MapsRegionAndProxy.applyRegionOverride();
             MapsRegionAndProxy.syncJavaProxySelector();
@@ -274,7 +275,7 @@ public final class MapsX0RRuntime {
                     ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT,
                     Gravity.TOP | Gravity.END);
-            lp.topMargin = Math.round(72 * d);
+            lp.topMargin = Math.round(132 * d);
             lp.rightMargin = Math.round(12 * d);
 
             final float[] dragState = new float[4]; // downX, downY, startTx, startTy

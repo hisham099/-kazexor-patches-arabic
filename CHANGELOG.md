@@ -1,3 +1,9 @@
+## [1.106.1-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.106.0...v1.106.1-dev.1) (2026-12-11)
+
+### 🐛 Bug Fixes
+
+* **maps:** restore API identity headers, Play Services checks, and complete MicroG-RE bridge ([#84](https://github.com/k4z3x0r/kazexor-patches/issues/84), [#85](https://github.com/k4z3x0r/kazexor-patches/issues/85)) ([e13a740](https://github.com/k4z3x0r/kazexor-patches/commit/e13a740d5e8f0debbe4943b610007aaa5c8ce222))
+
 ## [1.106.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.105.0...v1.106.0) (2026-12-11)
 
 ### ✨ New Features

@@ -11,10 +11,13 @@
 
 package app.zaxor.patches.maps
 
+import app.zaxor.patches.maps.shared.MapsConstants
+import app.zaxor.patches.maps.shared.MapsMicroGRouteTable
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class MapsExtensionSyncTest {
@@ -118,6 +121,18 @@ class MapsExtensionSyncTest {
             "MapsRouteStopOptimizerAndCorridorEngine.java" to listOf("optimizeRoute(", "buildGoogleMapsMultiStopUrls(", "exportOptimizedGpx(", "showDialog("),
             "MapsGnssSatelliteAndTunnelDeadReckoningEngine.java" to listOf("projectPolar(", "evaluateIntegrity(", "projectDeadReckoning(", "showDialog("),
             "MapsGeoFenceAndDestinationWakeAlarmEngine.java" to listOf("evaluateAlarms(", "generateWakeSirenPcm(", "showDialog("),
+            "MapsApiIdentityBridge.java" to listOf(
+                "initialize(Context",
+                "normalizeHeaderValue(String",
+                "interceptSetRequestProperty(URLConnection",
+                "interceptAddRequestProperty(URLConnection",
+                "getApiPackageName(Context",
+                "interceptDigestBytes(MessageDigest",
+                "interceptDigestFinal(MessageDigest",
+                "interceptUpdateBytes(MessageDigest",
+                "interceptUpdateSlice(MessageDigest",
+                "interceptReset(MessageDigest",
+            ),
         )
         for ((rel, sigs) in expectedBridges) {
             val f = File(extRoot, rel)
@@ -169,6 +184,52 @@ class MapsExtensionSyncTest {
             .flatMap { namedRe.findAll(it.readText()).map { m -> m.groupValues[1].trim() } }
             .toList()
         assertEquals(23, names.size, "Expected 23 clean-room Google Maps Flagship Suites, found ${names.size}: $names")
+    }
+
+    @Test
+    fun `Maps MicroG-RE route table covers accounts, location, auth, phenotype and protects AIDL descriptors`() {
+        val revanced = MapsMicroGRouteTable(MapsMicroGRouteTable.DEFAULT_VENDOR_NAMESPACE)
+        assertEquals("app.revanced", revanced.mapDexString("com.google"))
+        assertEquals("app.revanced.android.gms", revanced.mapDexString("com.google.android.gms"))
+        assertEquals("app.revanced.android.gms.auth.accounts", revanced.mapDexString("com.google.android.gms.auth.accounts"))
+        assertEquals(
+            "app.revanced.android.location.internal.GoogleLocationManagerService.START",
+            revanced.mapDexString("com.google.android.location.internal.GoogleLocationManagerService.START"),
+        )
+        assertEquals(
+            "app.revanced.android.gms.phenotype.service.START",
+            revanced.mapDexString("com.google.android.gms.phenotype.service.START"),
+        )
+        assertEquals(
+            "app.revanced.android.gms.auth.api.identity.service.signin.START",
+            revanced.mapDexString("com.google.android.gms.auth.api.identity.service.signin.START"),
+        )
+        assertEquals(
+            "content://app.revanced.android.gms.phenotype/com.google.android.apps.maps",
+            revanced.mapDexString("content://com.google.android.gms.phenotype/com.google.android.apps.maps"),
+        )
+        assertEquals(
+            "content://app.revanced.android.gsf.gservices/prefix",
+            revanced.mapDexString("content://com.google.android.gsf.gservices/prefix"),
+        )
+        // Must NEVER rewrite AIDL interface descriptors or phenotype.UPDATE broadcast
+        assertNull(revanced.mapDexString("com.google.android.gms.location.internal.IGoogleLocationManagerService"))
+        assertNull(revanced.mapDexString("com.google.android.gms.phenotype.internal.IPhenotypeService"))
+        assertNull(revanced.mapDexString("com.google.android.gms.phenotype.UPDATE"))
+
+        // Morphe GmsCore variant
+        val morphe = MapsMicroGRouteTable(MapsMicroGRouteTable.MORPHE_VENDOR_NAMESPACE)
+        assertEquals("app.morphe", morphe.mapDexString("com.google"))
+        assertEquals("app.morphe.android.gms", morphe.mapDexString("com.google.android.gms"))
+
+        // Verify official Google Maps legacy SHA-1 & manifest spoof metadata wiring
+        assertEquals("38918a453d07199354f8b19af05ec6562ced5788", MapsConstants.GOOGLE_MAPS_LEGACY_SHA1)
+        val repoRoot = checkNotNull(locateRepoRoot())
+        val sysKt = File(repoRoot, "patches/src/main/kotlin/app/zaxor/patches/maps/system/MapsSystemAndCoexistPatches.kt").readText()
+        assertTrue(sysKt.contains("SPOOFED_PACKAGE_NAME"))
+        assertTrue(sysKt.contains("SPOOFED_PACKAGE_SIGNATURE"))
+        assertTrue(sysKt.contains("PHENOTYPE_UPDATE_BROADCAST"))
+        assertTrue(sysKt.contains("ensurePhenotypeSystemFlagRelaxed"))
     }
 
     private fun locateRepoRoot(): File? {

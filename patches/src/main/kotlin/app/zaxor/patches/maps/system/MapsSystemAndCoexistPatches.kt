@@ -20,18 +20,23 @@ import app.zaxor.patches.maps.settings.mapsAuroraHubSuitePatch
 import app.zaxor.patches.maps.shared.MapsConstants.CATEGORY_SYSTEM
 import app.zaxor.patches.maps.shared.MapsConstants.COMPATIBILITY_MAPS
 import app.zaxor.patches.maps.shared.MapsConstants.EXTENSION_FILE
+import app.zaxor.patches.maps.shared.MapsConstants.GOOGLE_MAPS_LEGACY_SHA1
 import app.zaxor.patches.maps.shared.MapsConstants.PACKAGE_NAME
+import app.zaxor.patches.maps.shared.MapsMicroGRouteTable
 import app.zaxor.patches.maps.shared.MapsPatchKernel
+import app.zaxor.patches.maps.shared.MapsPatchKernel.ensureMapsApiIdentityBridged
 import app.zaxor.patches.maps.shared.MapsPatchKernel.ensureMapsLifecycleHooked
+import app.zaxor.patches.maps.shared.MapsPatchKernel.ensurePhenotypeSystemFlagRelaxed
+import app.zaxor.patches.maps.shared.MapsPatchKernel.ensurePlayServicesSelfCheckBypassed
 import app.zaxor.patches.maps.shared.MapsPatchKernel.markMapsPatched
+import app.zaxor.patches.maps.shared.currentMapsState
 import app.zaxor.patches.maps.shared.mapsEl
+import app.zaxor.patches.maps.shared.mapsStringRef
 import org.w3c.dom.Document
 import org.w3c.dom.Element
 
 private const val DEFAULT_CLONE_PKG = "com.google.android.apps.maps.x0r"
 private const val DEFAULT_APP_LABEL = "Maps X0R"
-private const val MICROG_VENDOR = "app.revanced"
-private const val MICROG_PKG = "$MICROG_VENDOR.android.gms"
 private val PKG_REGEX = Regex("^[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z][a-zA-Z0-9_]*)+$")
 
 private fun Document.allElements(tag: String): List<Element> {
@@ -77,12 +82,18 @@ val mapsCleanRoomClonePackagePatch = patch(
 
     execute {
         ensureMapsLifecycleHooked()
+        ensureMapsApiIdentityBridged()
+        ensurePlayServicesSelfCheckBypassed()
         val newPkg = clonePackageOption.value?.trim().orEmpty().ifEmpty { DEFAULT_CLONE_PKG }
         if (!PKG_REGEX.matches(newPkg) || newPkg == PACKAGE_NAME) {
             throw PatchException("Maps X0R Clone: invalid package name '$newPkg'")
         }
 
-        val relocatedLiterals = linkedMapOf<String, String>()
+        val state = currentMapsState()
+        state.cloneTargetPkg = newPkg
+        val relocatedLiterals = state.cloneRelocatedLiterals
+        relocatedLiterals.clear()
+
         document("AndroidManifest.xml").use { manifest ->
             val root = manifest.documentElement
             val oldPkg = root.getAttribute("package").ifEmpty { PACKAGE_NAME }
@@ -100,32 +111,47 @@ val mapsCleanRoomClonePackagePatch = patch(
                 }
             }
 
-            // Relocate provider authorities (comma/semicolon separated)
+            // Relocate provider authorities (semicolon separated, skipping empty or @string refs)
             for (el in manifest.allElements("provider")) {
                 val raw = el.getAttribute("android:authorities")
                 if (raw.isEmpty()) continue
-                val parts = raw.split(';')
-                val mapped = parts.map { part ->
-                    val r = relocateScoped(part, oldPkg, newPkg) ?: "$newPkg.$part"
-                    relocatedLiterals[part] = r
-                    r
+                val mapped = raw.split(';').map { rawPart ->
+                    val part = rawPart.trim()
+                    if (part.isEmpty() || part.startsWith("@")) {
+                        part
+                    } else {
+                        val r = relocateScoped(part, oldPkg, newPkg) ?: "$newPkg.$part"
+                        if (part != PACKAGE_NAME && part != "$PACKAGE_NAME.phenotype") {
+                            relocatedLiterals[part] = r
+                        }
+                        r
+                    }
                 }
                 el.setAttribute("android:authorities", mapped.joinToString(";"))
             }
 
-            // Relocate custom permissions & AndroidX DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
-            for (tag in listOf("permission", "uses-permission", "uses-permission-sdk-23")) {
+            // Relocate custom permissions, permission groups/trees & DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+            for (tag in listOf("permission", "permission-group", "permission-tree", "uses-permission", "uses-permission-sdk-23")) {
                 for (el in manifest.allElements(tag)) {
-                    val name = el.getAttribute("android:name")
-                    relocateScoped(name, oldPkg, newPkg)?.let { moved ->
-                        el.setAttribute("android:name", moved)
-                        relocatedLiterals[name] = moved
+                    for (attr in listOf("android:name", "android:permissionGroup")) {
+                        val name = el.getAttribute(attr)
+                        relocateScoped(name, oldPkg, newPkg)?.let { moved ->
+                            el.setAttribute(attr, moved)
+                            if (name != PACKAGE_NAME) relocatedLiterals[name] = moved
+                        }
                     }
                 }
             }
             for (el in manifest.allElements("*")) {
-                val perm = el.getAttribute("android:permission")
-                relocateScoped(perm, oldPkg, newPkg)?.let { el.setAttribute("android:permission", it) }
+                for (attr in listOf("android:permission", "android:readPermission", "android:writePermission")) {
+                    val perm = el.getAttribute(attr)
+                    relocateScoped(perm, oldPkg, newPkg)?.let { el.setAttribute(attr, it) }
+                }
+                val affinity = el.getAttribute("android:taskAffinity")
+                if (affinity.startsWith("com.google.android.")) {
+                    val movedAffinity = relocateScoped(affinity, oldPkg, newPkg) ?: "$newPkg.$affinity"
+                    el.setAttribute("android:taskAffinity", movedAffinity)
+                }
             }
 
             // Relocate activity-alias names & targetActivity qualification
@@ -139,10 +165,33 @@ val mapsCleanRoomClonePackagePatch = patch(
             }
         }
 
-        if (relocatedLiterals.isNotEmpty()) {
-            MapsPatchKernel.rewriteDexStringLiterals { lit -> relocatedLiterals[lit] }
-        }
         markMapsPatched("clonePackagePatched")
+    }
+
+    finalize {
+        val state = currentMapsState()
+        val relocatedLiterals = state.cloneRelocatedLiterals
+        val newPkg = state.cloneTargetPkg ?: return@finalize
+        if (relocatedLiterals.isEmpty()) return@finalize
+        MapsPatchKernel.rewriteDexStringLiterals(
+            skipMethod = { m ->
+                m.implementation?.instructions?.any { it.mapsStringRef() == "$PACKAGE_NAME.phenotype" } == true
+            },
+        ) { lit ->
+            relocatedLiterals[lit]?.let { return@rewriteDexStringLiterals it }
+            if (lit.startsWith("content://")) {
+                val rest = lit.removePrefix("content://")
+                val auth = rest.substringBefore('/')
+                relocatedLiterals[auth]?.let { moved ->
+                    return@rewriteDexStringLiterals "content://$moved" + rest.substring(auth.length)
+                }
+                if (auth.startsWith("$PACKAGE_NAME.") && auth != "$PACKAGE_NAME.phenotype") {
+                    val moved = newPkg + auth.substring(PACKAGE_NAME.length)
+                    return@rewriteDexStringLiterals "content://$moved" + rest.substring(auth.length)
+                }
+            }
+            null
+        }
     }
 }
 
@@ -154,17 +203,18 @@ private val microgVariantOption = stringOption(
     default = "microg_re",
     values = mapOf(
         "MicroG-RE / ReVanced GmsCore (Non-Root Side-by-Side)" to "microg_re",
+        "Morphe GmsCore (app.morphe.android.gms)" to "morphe_gms",
         "Original MicroG ROM (Signature-Spoofing ROMs)" to "original_microg",
     ),
     title = "MicroG runtime variant",
-    description = "Choose MicroG-RE (app.revanced.android.gms) for standard non-root phones, or Original MicroG (com.google.android.gms) on signature-spoofing custom ROMs.",
+    description = "Choose MicroG-RE (app.revanced.android.gms) or Morphe GmsCore (app.morphe.android.gms) for non-root phones, or Original MicroG on signature-spoofing custom ROMs.",
     required = true,
-) { it in setOf("microg_re", "original_microg") }
+) { it in setOf("microg_re", "morphe_gms", "original_microg") }
 
 @Suppress("unused")
 val mapsCleanRoomMicrogBridgePatch = patch(
     name = "Maps X0R GmsCore / MicroG-RE Compatibility Bridge",
-    description = "[4 Features] • 100% Clean-Room GMS Package & Content-Authority Router for ReVanced GmsCore / MicroG-RE • Supports Original MicroG on Signature-Spoofing Custom ROMs • Injects Scoped <queries> & MicroG Metadata Without Root • Preserves Non-Root Side-by-Side Compatibility (Opt-in)",
+    description = "[6 Features] • Complete Clean-Room MicroG-RE / Morphe GmsCore Router (Account Type com.google, 60+ Verified Auth/Location/Places/Phenotype/Clearcut Services & Content URIs) • Injects SPOOFED_PACKAGE_NAME, Official Maps SHA-1 SPOOFED_PACKAGE_SIGNATURE & Scoped <queries> • Relaxes GoogleSignatureVerifier, GooglePlayServicesUtilLight & Phenotype FLAG_SYSTEM for Non-Root Sign-In • Supports Original MicroG Signature-Spoofing ROMs (Opt-in)",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_MAPS)
@@ -175,29 +225,25 @@ val mapsCleanRoomMicrogBridgePatch = patch(
 
     execute {
         ensureMapsLifecycleHooked()
-        val originalRomMode = microgVariantOption.value == "original_microg"
-        val targetGmsPkg = if (originalRomMode) "com.google.android.gms" else MICROG_PKG
+        ensureMapsApiIdentityBridged()
+        ensurePlayServicesSelfCheckBypassed()
+
+        val variant = microgVariantOption.value ?: "microg_re"
+        val originalRomMode = variant == "original_microg"
+        val routeTable = if (originalRomMode) {
+            null
+        } else {
+            val vendor = if (variant == "morphe_gms") {
+                MapsMicroGRouteTable.MORPHE_VENDOR_NAMESPACE
+            } else {
+                MapsMicroGRouteTable.DEFAULT_VENDOR_NAMESPACE
+            }
+            MapsMicroGRouteTable(vendor)
+        }
+        currentMapsState().microgRouteTable = routeTable
 
         if (!originalRomMode) {
-            val exactMap = mapOf(
-                "com.google.android.gms" to MICROG_PKG,
-                "com.google.android.gsf" to "$MICROG_VENDOR.android.gsf",
-                "com.google.android.gsf.login" to "$MICROG_VENDOR.android.gsf.login",
-                "com.google.android.c2dm.intent.REGISTER" to "$MICROG_VENDOR.android.c2dm.intent.REGISTER",
-                "com.google.android.c2dm.intent.REGISTRATION" to "$MICROG_VENDOR.android.c2dm.intent.REGISTRATION",
-                "com.google.android.c2dm.intent.RECEIVE" to "$MICROG_VENDOR.android.c2dm.intent.RECEIVE",
-                "com.google.android.c2dm.permission.SEND" to "$MICROG_VENDOR.android.c2dm.permission.SEND",
-                "com.google.android.gtalkservice.permission.GTALK_SERVICE" to "$MICROG_VENDOR.android.gtalkservice.permission.GTALK_SERVICE",
-            )
-            val uriPrefixes = listOf(
-                "content://com.google.android.gsf.gservices" to "content://$MICROG_VENDOR.android.gsf.gservices",
-                "content://com.google.android.gms." to "content://$MICROG_PKG.",
-            )
-
-            MapsPatchKernel.rewriteDexStringLiterals { lit ->
-                exactMap[lit] ?: uriPrefixes.firstOrNull { (oldP, _) -> lit.startsWith(oldP) }
-                    ?.let { (oldP, newP) -> newP + lit.substring(oldP.length) }
-            }
+            ensurePhenotypeSystemFlagRelaxed()
         }
 
         document("AndroidManifest.xml").use { manifest ->
@@ -205,44 +251,76 @@ val mapsCleanRoomMicrogBridgePatch = patch(
             val application = manifest.getElementsByTagName("application").item(0) as? Element
                 ?: throw PatchException("Maps X0R MicroG: missing <application> element.")
 
+            if (routeTable != null) {
+                for (el in manifest.allElements("*")) {
+                    val attrs = when (el.tagName) {
+                        "permission", "uses-permission", "uses-permission-sdk-23" -> listOf("android:name")
+                        else -> listOf("android:permission", "android:readPermission", "android:writePermission")
+                    }
+                    for (attr in attrs) {
+                        val cur = el.getAttribute(attr)
+                        if (el.tagName == "receiver" && attr == "android:permission" &&
+                            cur == "com.google.android.gms.permission.PHENOTYPE_UPDATE_BROADCAST"
+                        ) {
+                            el.removeAttribute(attr)
+                            continue
+                        }
+                        val routed = routeTable.permissionMap[cur] ?: continue
+                        el.setAttribute(attr, routed)
+                    }
+                }
+                for (act in manifest.allElements("action")) {
+                    val routed = routeTable.actionMap[act.getAttribute("android:name")] ?: continue
+                    act.setAttribute("android:name", routed)
+                }
+            }
+
             val queriesNodes = root.getElementsByTagName("queries")
             val queries = if (queriesNodes.length > 0) {
                 queriesNodes.item(0) as Element
             } else {
-                manifest.createElement("queries").also { root.appendChild(it) }
+                manifest.createElement("queries").also { root.insertBefore(it, root.firstChild) }
             }
             val queried = (0 until queries.childNodes.length)
                 .mapNotNull { queries.childNodes.item(it) as? Element }
                 .filter { it.tagName == "package" }
                 .map { it.getAttribute("android:name") }
-                .toSet()
-            if (targetGmsPkg !in queried) {
-                queries.appendChild(manifest.mapsEl("package", "android:name" to targetGmsPkg))
+                .toMutableSet()
+            val queryTargets = if (originalRomMode) {
+                listOf("com.google.android.gms")
+            } else {
+                listOf(MapsMicroGRouteTable.REVANCED_GMS_PACKAGE, MapsMicroGRouteTable.MORPHE_GMS_PACKAGE)
+            }
+            for (pkg in queryTargets) {
+                if (queried.add(pkg)) {
+                    queries.appendChild(manifest.mapsEl("package", "android:name" to pkg))
+                }
             }
 
-            val existingMeta = manifest.allElements("meta-data")
-                .map { it.getAttribute("android:name") }
-                .toSet()
-            if (!originalRomMode && "$MICROG_VENDOR.MICROG_PACKAGE_NAME" !in existingMeta) {
-                application.appendChild(
-                    manifest.mapsEl(
-                        "meta-data",
-                        "android:name" to "$MICROG_VENDOR.MICROG_PACKAGE_NAME",
-                        "android:value" to MICROG_PKG,
-                    ),
-                )
+            fun upsertMeta(key: String, value: String) {
+                val existing = manifest.allElements("meta-data").firstOrNull { it.getAttribute("android:name") == key }
+                if (existing != null) {
+                    existing.setAttribute("android:value", value)
+                } else {
+                    application.appendChild(manifest.mapsEl("meta-data", "android:name" to key, "android:value" to value))
+                }
             }
-            if (originalRomMode && "org.microg.gms.SPOOF_SIGNATURE" !in existingMeta) {
-                application.appendChild(
-                    manifest.mapsEl(
-                        "meta-data",
-                        "android:name" to "org.microg.gms.SPOOF_SIGNATURE",
-                        "android:value" to "true",
-                    ),
-                )
+
+            if (routeTable != null) {
+                upsertMeta("${routeTable.gmsPackage}.SPOOFED_PACKAGE_NAME", PACKAGE_NAME)
+                upsertMeta("${routeTable.gmsPackage}.SPOOFED_PACKAGE_SIGNATURE", GOOGLE_MAPS_LEGACY_SHA1)
+                upsertMeta("${routeTable.vendorNamespace}.MICROG_PACKAGE_NAME", routeTable.gmsPackage)
+                upsertMeta("${routeTable.gmsPackage}.MICROG_PACKAGE_NAME", routeTable.gmsPackage)
+            } else {
+                upsertMeta("org.microg.gms.SPOOF_SIGNATURE", "true")
             }
         }
         markMapsPatched("microgCleanRoomPatched")
+    }
+
+    finalize {
+        val routeTable = currentMapsState().microgRouteTable ?: return@finalize
+        MapsPatchKernel.rewriteDexStringLiterals(mapper = routeTable::mapDexString)
     }
 }
 

@@ -22,9 +22,14 @@ internal object MapsConstants {
     const val EXTENSION_FILE = "extensions/maps.mpe"
     const val EXTENSION_PREFIX = "Lapp/zaxor/"
     const val RUNTIME_CLASS = "Lapp/zaxor/extension/maps/MapsX0RRuntime;"
+    const val API_IDENTITY_BRIDGE_CLASS = "Lapp/zaxor/extension/maps/MapsApiIdentityBridge;"
     const val PREFS_CLASS = "Lapp/zaxor/extension/maps/ZaxorMapsPrefs;"
     const val SETTINGS_ACTIVITY_NAME = "app.zaxor.extension.maps.MapsX0RSettingsActivity"
     const val OLED_POWER_SAVER_ACTIVITY_NAME = "app.zaxor.extension.maps.MapsOledPowerSaverActivity"
+
+    /** Official Google LLC Maps signing certificate fingerprints (legacy lineage accepted by Maps APIs & MicroG-RE). */
+    const val GOOGLE_MAPS_LEGACY_SHA1 = "38918a453d07199354f8b19af05ec6562ced5788"
+    const val GOOGLE_MAPS_LEGACY_SHA256 = "f0fd6c5b410f25cb25c3b53346c8972fae30f8ee7411df910480ad6b2d60db83"
 
     const val MAPS_LATEST_VERSION = "26.49.00.1032234246"
     const val MAPS_LATEST_VERSION_CODE = 1068916962
