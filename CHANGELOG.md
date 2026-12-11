@@ -1,3 +1,9 @@
+## [1.105.0-dev.2](https://github.com/k4z3x0r/kazexor-patches/compare/v1.105.0-dev.1...v1.105.0-dev.2) (2026-12-11)
+
+### ✨ New Features
+
+* **maps:** add 5 original clean-room Apex engines and expand to 23 Flagship Suites ([411fc47](https://github.com/k4z3x0r/kazexor-patches/commit/411fc4739d457200e7c38da2e024aee25638bb8b))
+
 ## [1.105.0-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.104.0...v1.105.0-dev.1) (2026-12-11)
 
 ### ✨ New Features
