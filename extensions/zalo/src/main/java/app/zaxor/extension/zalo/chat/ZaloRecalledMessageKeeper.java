@@ -99,19 +99,23 @@ public final class ZaloRecalledMessageKeeper {
     /** Baked by {@code RecalledMessageVaultPatch}: rebind method name on {@code ChatRow}. */
     private static String bakedChatRowBindMethod() { return ""; }
 
-    /** Smart Recommended Default: opt-in live toggle, cleanly OFF until the user turns it ON in-app. */
+    /** Owner-authorized default-ON live-toggleable anti-recall keeper & local vault (honors Master Pause). */
+    public static final boolean DEFAULT_ENABLED = true;
+    public static final boolean DEFAULT_BADGE_ENABLED = true;
+    public static final boolean DEFAULT_VAULT_LOG_ENABLED = true;
+
     public static boolean isEnabled(Context context) {
-        return context != null && ZaxorPrefs.bool(context, ZaxorPrefs.RECALLED_MESSAGE_VAULT, false);
+        return context != null && ZaxorPrefs.bool(context, ZaxorPrefs.RECALLED_MESSAGE_VAULT, DEFAULT_ENABLED);
     }
 
     /** Child toggle: whether to draw the crimson 'Đã thu hồi' / 'Recalled' capsule badge in chat. */
     public static boolean isBadgeEnabled(Context context) {
-        return context != null && ZaxorPrefs.bool(context, ZaxorPrefs.RECALLED_MESSAGE_BADGE, true);
+        return context != null && ZaxorPrefs.bool(context, ZaxorPrefs.RECALLED_MESSAGE_BADGE, DEFAULT_BADGE_ENABLED);
     }
 
     /** Child toggle: whether to record recalled message snapshots into the local searchable vault. */
     public static boolean isVaultLoggingEnabled(Context context) {
-        return context != null && ZaxorPrefs.bool(context, ZaxorPrefs.RECALLED_MESSAGE_VAULT_LOG, true);
+        return context != null && ZaxorPrefs.bool(context, ZaxorPrefs.RECALLED_MESSAGE_VAULT_LOG, DEFAULT_VAULT_LOG_ENABLED);
     }
 
     /**

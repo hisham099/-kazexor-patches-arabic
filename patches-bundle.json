@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-11T13:10:17",
-  "description": "## [1.105.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.104.0...v1.105.0) (2026-12-11)\n\n### ✨ New Features\n\n* fix Photos MicroG MDD (0 MB), Zalo [#75](https://github.com/k4z3x0r/kazexor-patches/issues/75)/[#77](https://github.com/k4z3x0r/kazexor-patches/issues/77)/[#78](https://github.com/k4z3x0r/kazexor-patches/issues/78) & recalled vault, Locket gallery upload, and clean-room Maps ([6e502c2](https://github.com/k4z3x0r/kazexor-patches/commit/6e502c2f1a997bbed33a97a76725134fcc32253a)), closes [#66](https://github.com/k4z3x0r/kazexor-patches/issues/66)\n* **maps:** add 5 original clean-room Apex engines and expand to 23 Flagship Suites ([411fc47](https://github.com/k4z3x0r/kazexor-patches/commit/411fc4739d457200e7c38da2e024aee25638bb8b))",
-  "download_url": "https://github.com/k4z3x0r/kazexor-patches/releases/download/v1.105.0/patches-1.105.0.mpp",
+  "created_at": "2026-12-11T13:30:54",
+  "description": "## [1.106.0-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.105.0...v1.106.0-dev.1) (2026-12-11)\n\n### ✨ New Features\n\n* **zalo:** auto-enable Anti-Recall & History Vault on install, add scannable VietQR PNG cards & inline VN money calculator ([ed75fb2](https://github.com/k4z3x0r/kazexor-patches/commit/ed75fb2efca864194881ee1f9526f37d7714097d))",
+  "download_url": "https://github.com/k4z3x0r/kazexor-patches/releases/download/v1.106.0-dev.1/patches-1.106.0-dev.1.mpp",
   "signature_download_url": "",
-  "version": "1.105.0"
+  "version": "1.106.0-dev.1"
 }

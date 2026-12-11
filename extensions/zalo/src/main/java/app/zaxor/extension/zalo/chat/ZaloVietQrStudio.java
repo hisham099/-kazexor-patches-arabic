@@ -330,26 +330,58 @@ public final class ZaloVietQrStudio {
             });
     }
 
+    /** Opens a live scannable VietQR card directly for {@code amountVnd} using saved default Bank/STK when present. */
+    public static void openQuickAmount(Activity activity, long amountVnd, String defaultMemo) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        boolean vi = ZaloEnv.isVietnamese(Patch.CHAT_ENTITY_EXTRACTOR, activity);
+        String savedBank = ZaloVietQrCardRenderer.savedDefaultBank(activity);
+        String savedAcct = ZaloVietQrCardRenderer.savedDefaultAccount(activity);
+        String bin = resolveBinFromBankLabel(savedBank);
+        if (!bin.isEmpty() && savedAcct.length() >= 6) {
+            showGeneratedCard(activity, vi, bin, savedAcct, Math.max(0L, amountVnd), defaultMemo != null ? defaultMemo : "");
+            return;
+        }
+        String amtPrefill = amountVnd > 0L ? Long.toString(amountVnd) : "";
+        promptGenerateVietQr(activity, vi, savedBank, savedAcct, amtPrefill, defaultMemo);
+    }
+
     private static void promptGenerateVietQr(Activity activity, boolean vi, String bankHint, String acctHint) {
-        String prefill = "";
-        if (bankHint != null && !bankHint.isEmpty() && acctHint != null && !acctHint.isEmpty()) {
-            prefill = bankHint + " " + acctHint;
-        } else if (acctHint != null && !acctHint.isEmpty()) {
-            prefill = "VCB " + acctHint;
+        promptGenerateVietQr(activity, vi, bankHint, acctHint, "", "");
+    }
+
+    private static void promptGenerateVietQr(Activity activity, boolean vi, String bankHint, String acctHint,
+            String amountHint, String memoHint) {
+        String bankUse = (bankHint != null && !bankHint.trim().isEmpty())
+            ? bankHint.trim() : ZaloVietQrCardRenderer.savedDefaultBank(activity);
+        String acctUse = (acctHint != null && !acctHint.trim().isEmpty())
+            ? acctHint.trim() : ZaloVietQrCardRenderer.savedDefaultAccount(activity);
+        StringBuilder pf = new StringBuilder();
+        if (!bankUse.isEmpty() && !acctUse.isEmpty()) {
+            pf.append(bankUse).append(' ').append(acctUse);
+        } else if (!acctUse.isEmpty()) {
+            pf.append("VCB ").append(acctUse);
+        }
+        if (amountHint != null && !amountHint.trim().isEmpty()) {
+            if (pf.length() > 0) pf.append(' ');
+            pf.append(amountHint.trim());
+        }
+        if (memoHint != null && !memoHint.trim().isEmpty()) {
+            if (pf.length() > 0) pf.append(' ');
+            pf.append(memoHint.trim());
         }
         AuroraComponents.showGlassInputModal(activity, ZaloUi.brandSpec(activity),
-            vi ? "Tạo chuỗi VietQR (Ngân hàng • STK • Tiền)" : "Generate VietQR (Bank • Account • VND)",
-            vi ? "Cú pháp: <Ngân hàng> <STK> [Số tiền] [Nội dung]\nVí dụ: VCB 1012345678 500000 Tien cafe"
-                : "Format: <Bank> <Account> [AmountVND] [Memo]\nExample: VCB 1012345678 500000 Coffee",
-            "VCB 1012345678 500000", prefill,
-            android.text.InputType.TYPE_CLASS_TEXT, 140,
-            vi ? "Tạo VietQR" : "Generate",
+            vi ? "T\u1ea1o th\u1ebb \u1ea3nh VietQR (Ng\u00e2n h\u00e0ng \u2022 STK \u2022 Ti\u1ec1n)" : "Generate VietQR Card (Bank \u2022 Account \u2022 VND)",
+            vi ? "C\u00fa ph\u00e1p: <Ng\u00e2n h\u00e0ng> <STK> [S\u1ed1 ti\u1ec1n] [N\u1ed9i dung]\nV\u00ed d\u1ee5: VCB 1012345678 150k Tien cafe"
+                : "Format: <Bank> <Account> [Amount] [Memo]\nExample: VCB 1012345678 150k Coffee",
+            "VCB 1012345678 150k Tien cafe", pf.toString(),
+            android.text.InputType.TYPE_CLASS_TEXT, 160,
+            vi ? "T\u1ea1o th\u1ebb QR" : "Build QR Card",
             raw -> {
                 if (raw == null || raw.trim().isEmpty()) return;
                 String[] parts = raw.trim().split("\\s+");
                 if (parts.length < 2) {
                     Toast.makeText(activity,
-                        vi ? "Nhập ít nhất <Tên ngân hàng> <Số tài khoản>" : "Enter at least <Bank> <Account>",
+                        vi ? "Nh\u1eadp \u00edt nh\u1ea5t <T\u00ean ng\u00e2n h\u00e0ng> <S\u1ed1 t\u00e0i kho\u1ea3n>" : "Enter at least <Bank> <Account>",
                         Toast.LENGTH_LONG).show();
                     return;
                 }
@@ -358,9 +390,12 @@ public final class ZaloVietQrStudio {
                 long amount = 0L;
                 StringBuilder memo = new StringBuilder();
                 int idx = 2;
-                if (idx < parts.length && parts[idx].matches("\\d{4,12}")) {
-                    try { amount = Long.parseLong(parts[idx]); } catch (NumberFormatException ignored) { }
-                    idx++;
+                if (idx < parts.length) {
+                    long parsedAmt = ZaloBillSplitterStudio.parseVndAmount(parts[idx]);
+                    if (parsedAmt > 0L) {
+                        amount = parsedAmt;
+                        idx++;
+                    }
                 }
                 for (int i = idx; i < parts.length; i++) {
                     if (memo.length() > 0) memo.append(' ');
@@ -368,7 +403,7 @@ public final class ZaloVietQrStudio {
                 }
                 if (bin.isEmpty()) {
                     Toast.makeText(activity,
-                        vi ? ("Chưa nhận diện được ngân hàng '" + parts[0] + "' (hỗ trợ VCB, TCB, MB, BIDV, ACB, TPB, VPB...)")
+                        vi ? ("Ch\u01b0a nh\u1eadn di\u1ec7n \u0111\u01b0\u1ee3c ng\u00e2n h\u00e0ng '" + parts[0] + "' (h\u1ed7 tr\u1ee3 VCB, TCB, MB, BIDV, ACB, TPB, VPB...)")
                             : ("Unknown bank '" + parts[0] + "' (try VCB, TCB, MB, BIDV, ACB, TPB...)"),
                         Toast.LENGTH_LONG).show();
                     return;
@@ -380,29 +415,13 @@ public final class ZaloVietQrStudio {
     private static void showGeneratedCard(Activity activity, boolean vi, String bin, String acct, long amount, String memo) {
         String payload = buildVietQrPayload(bin, acct, amount, memo);
         if (payload.isEmpty()) {
-            Toast.makeText(activity, vi ? "Số tài khoản không hợp lệ (6–24 ký tự)" : "Invalid account number", Toast.LENGTH_LONG).show();
+            Toast.makeText(activity, vi ? "S\u1ed1 t\u00e0i kho\u1ea3n kh\u00f4ng h\u1ee3p l\u1ec7 (6\u201324 k\u00fd t\u1ef1)" : "Invalid account number", Toast.LENGTH_LONG).show();
             return;
         }
         String bank = lookupBankName(bin);
-        String report = (vi ? "100/100\n" : "100/100\n")
-            + "\u2022 " + (vi ? "Ngân hàng: " : "Bank: ") + bank + " (BIN " + bin + ")\n"
-            + "\u2022 " + (vi ? "Số tài khoản: " : "Account: ") + acct + "\n"
-            + (amount > 0 ? ("\u2022 " + (vi ? "Số tiền: " : "Amount: ") + String.format(Locale.US, "%,d VND", amount) + "\n") : "")
-            + (!memo.isEmpty() ? ("\u2022 " + (vi ? "Nội dung: " : "Memo: ") + sanitizeAsciiMemo(memo) + "\n") : "")
-            + "\u2022 EMVCo CRC-16: " + (vi ? "✓ Hợp lệ chuẩn NAPAS247" : "✓ Valid NAPAS247 checksum");
-        AuroraComponents.showGlassMessageModal(activity, ZaloUi.brandSpec(activity),
-            vi ? ("Thẻ VietQR • " + bank) : ("VietQR Card • " + bank),
-            vi ? "Chuỗi chuẩn EMVCo tạo ngoại tuyến 100%" : "100% offline EMVCo NAPAS247 payload",
-            report, false,
-            vi ? "Chép chuỗi VietQR" : "Copy VietQR Payload", () -> {
-                copySensitive(activity, "VietQR", payload);
-                Toast.makeText(activity, vi ? "Đã sao chép chuỗi VietQR chuẩn EMVCo" : "Copied EMVCo VietQR payload", Toast.LENGTH_SHORT).show();
-            },
-            vi ? "Chép STK" : "Copy Account", () -> {
-                copySensitive(activity, "STK", acct);
-                Toast.makeText(activity, vi ? ("Đã chép STK: " + acct) : ("Copied: " + acct), Toast.LENGTH_SHORT).show();
-            },
-            vi ? "Đóng" : "Close", null);
+        ZaloVietQrCardRenderer.CardSpec spec = new ZaloVietQrCardRenderer.CardSpec(
+            payload, bin, bank, acct, amount, sanitizeAsciiMemo(memo), "", null);
+        ZaloVietQrCardRenderer.showLiveQrCardSheet(activity, spec, vi);
     }
 
     private static void promptAuditVietQr(Activity activity, boolean vi) {

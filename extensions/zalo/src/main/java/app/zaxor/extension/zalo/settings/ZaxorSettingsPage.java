@@ -1209,6 +1209,16 @@ public final class ZaxorSettingsPage {
                 prefs.getBoolean(ZaxorPrefs.RICH_TEXT, true), darkMode,
                 (button, checked) -> prefs.edit().putBoolean(ZaxorPrefs.RICH_TEXT, checked).apply());
             ZaloUi.setRowNote(ZaloUi.rowTitle(richText), richTextLabel, richTextNote, darkMode);
+
+            String calcLabel = vietnamese ? "Máy tính tiền VN nhanh trong ô chat" : "Inline VN money calculator";
+            String calcNote = vietnamese
+                ? "Gõ =150k*3+30k hoặc =1tr5/4 ngay trong ô chat để hiện kết quả 1 chạm & mở nhanh thẻ ảnh VietQR"
+                : "Type =150k*3+30k or =1tr5/4 in the chat box for instant 1-tap result insertion & VietQR card";
+            View calcRow = ZaloUi.toggleRow(list, context, calcLabel, "edit_text",
+                prefs.getBoolean(ZaxorPrefs.INLINE_CHAT_CALC, true), darkMode,
+                (button, checked) -> prefs.edit().putBoolean(ZaxorPrefs.INLINE_CHAT_CALC, checked).apply());
+            ZaloUi.setRowNote(ZaloUi.rowTitle(calcRow), calcLabel, calcNote, darkMode);
+            SettingsSearch.tagKeywords(calcRow, "may tinh tien vietqr inline calc chia tien =150k");
         }
         if ((features & FEATURE_READ_ONLY_CHATS) != 0) {
             String readOnlyLabel = vietnamese ? "Khóa chỉ đọc hội thoại" : "Read-only chats";

@@ -4034,7 +4034,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Ghost Mode & Stealth Privacy Suite"
+            "Ghost Mode, Anti-Recall & Stealth Privacy Suite"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -4128,7 +4128,7 @@
             "26.11.02"
           ],
           "kazexor_patch_names": [
-            "Ghost Mode & Stealth Privacy Suite"
+            "Ghost Mode, Anti-Recall & Stealth Privacy Suite"
           ],
           "rationale": "Equivalent outbound seen suppression already implemented"
         },
@@ -4203,7 +4203,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Ghost Mode & Stealth Privacy Suite"
+            "Ghost Mode, Anti-Recall & Stealth Privacy Suite"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -4221,7 +4221,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Ghost Mode & Stealth Privacy Suite"
+            "Ghost Mode, Anti-Recall & Stealth Privacy Suite"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -4706,7 +4706,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Ghost Mode & Stealth Privacy Suite"
+            "Ghost Mode, Anti-Recall & Stealth Privacy Suite"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -4911,7 +4911,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Ghost Mode & Stealth Privacy Suite"
+            "Ghost Mode, Anti-Recall & Stealth Privacy Suite"
           ],
           "rationale": "Equivalent outbound seen suppression already implemented"
         },
@@ -4931,7 +4931,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Ghost Mode & Stealth Privacy Suite"
+            "Ghost Mode, Anti-Recall & Stealth Privacy Suite"
           ],
           "rationale": "Equivalent typing indicator blocker already implemented"
         },
@@ -4985,7 +4985,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Ghost Mode & Stealth Privacy Suite"
+            "Ghost Mode, Anti-Recall & Stealth Privacy Suite"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -5092,7 +5092,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Ghost Mode & Stealth Privacy Suite"
+            "Ghost Mode, Anti-Recall & Stealth Privacy Suite"
           ],
           "rationale": "Equivalent typing indicator blocker already implemented"
         },
@@ -5110,7 +5110,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Ghost Mode & Stealth Privacy Suite"
+            "Ghost Mode, Anti-Recall & Stealth Privacy Suite"
           ],
           "rationale": "Equivalent outbound seen suppression already implemented"
         },

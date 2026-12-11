@@ -1,3 +1,9 @@
+## [1.106.0-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.105.0...v1.106.0-dev.1) (2026-12-11)
+
+### ✨ New Features
+
+* **zalo:** auto-enable Anti-Recall & History Vault on install, add scannable VietQR PNG cards & inline VN money calculator ([ed75fb2](https://github.com/k4z3x0r/kazexor-patches/commit/ed75fb2efca864194881ee1f9526f37d7714097d))
+
 ## [1.105.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.104.0...v1.105.0) (2026-12-11)
 
 ### ✨ New Features

@@ -35,8 +35,8 @@ val vietnamAntiScamSecurityShieldPatch = patch(
 
 @Suppress("unused")
 val ghostModeStealthPrivacySuitePatch = patch(
-    name = "Ghost Mode & Stealth Privacy Suite",
-    description = "[10 Features] • Master 1-Tap Ghost Mode (6 shields) • Local Recalled Message Keeper & Searchable Vault (opt-in, inline badge + TXT/JSON export) • Hide Read Receipts (+ on-demand Mark as Read btn) • Hide Delivery Receipts • Hide Typing Indicator • Hide Voice-Recording Indicator • Anonymous Story Views • Private Online Presence • Per-Chat Read-Only Composer Lock • Custom Disappearing TTL (10s–7d) & E2EE Everywhere",
+    name = "Ghost Mode, Anti-Recall & Stealth Privacy Suite",
+    description = "[10 Features] • Master 1-Tap Ghost Mode (6 shields) • Anti-Recall Keeper & Local Recalled Message History Vault (auto-ON on install, live-toggleable, inline badge + TXT/JSON export) • Hide Read Receipts (+ on-demand Mark as Read btn) • Hide Delivery Receipts • Hide Typing Indicator • Hide Voice-Recording Indicator • Anonymous Story Views • Private Online Presence • Per-Chat Read-Only Composer Lock • Custom Disappearing TTL (10s–7d) & E2EE Everywhere",
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
@@ -101,7 +101,7 @@ val accidentalTapSafetyGuardsPatch = patch(
 @Suppress("unused")
 val offlineVietQrOcrEntityStudioPatch = patch(
     name = "Offline VietQR, OCR & Entity Studio",
-    description = "[7 Features] • Offline VietQR Quick-Card Generator & 45+ VN NAPAS Bank EMVCo CRC-16 Verifier • Group Bill Splitter + Auto VietQR Studio • Multi-Photo Watermarked A4 PDF Binder (Scan & CCCD Stamp) • 1-Tap Zero-Permission Calendar Meeting Extractor (Meet/Zoom/VN dates) • On-Device Image OCR & QR Scanner • Chat Entity Extractor (VN Bank STK, Phones, Courier Tracking, Links) • Live Media Info Inspector (EXIF/GPS, HD Verdict)",
+    description = "[7 Features] • Offline Live Scannable VietQR Invoice Card PNG Renderer & 1-Tap Zalo Share (45+ VN NAPAS Banks, CRC-16, Saved Default STK) • Group Bill Splitter + Scannable VietQR Card • Multi-Photo Watermarked A4 PDF Binder (Scan & CCCD Stamp) • 1-Tap Zero-Permission Calendar Meeting Extractor (Meet/Zoom/VN dates) • On-Device Image OCR & QR Scanner • Chat Entity Extractor (VN Bank STK -> 1-Tap Live VietQR, Phones, Courier Tracking, Links) • Live Media Info Inspector (EXIF/GPS, HD Verdict)",
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
@@ -268,7 +268,7 @@ val proMediaVoiceStickerStudioPatch = patch(
 @Suppress("unused")
 val powerComposerTranslatorAutoReplyPatch = patch(
     name = "Power Composer, Translator & Auto-Reply",
-    description = "[14 Features] • Markdown & Rich Text Toolbar (Aa) • Inline 8-Language Message Translator • Schedule-Linked Context Auto-Reply Profiles (Driving/After-Work/Meeting/Weekend + VIP Skip) • Uncapped Quick-Reply Templates • Expandable Composer Height • External Browser Link Routing • Partial Substring & Zero-Width-Free Copy • Exact HH:mm:ss Timestamps • Auto-Hide Keyboard • Keep Screen Awake • 200-Msg / 100-Photo Multi-Select • Pinned-Message Jump • Custom Reactions • Thanos Delete",
+    description = "[15 Features] • Markdown & Rich Text Toolbar (Aa) • Inline Vietnamese Money & Math Calculator in Chat Box (=150k*3+30k, =1tr5/4, =500k-15% + 1-Tap VietQR) • Inline 8-Language Message Translator • Schedule-Linked Context Auto-Reply Profiles (Driving/After-Work/Meeting/Weekend + VIP Skip) • Uncapped Quick-Reply Templates • Expandable Composer Height • External Browser Link Routing • Partial Substring & Zero-Width-Free Copy • Exact HH:mm:ss Timestamps • Auto-Hide Keyboard • Keep Screen Awake • 200-Msg / 100-Photo Multi-Select • Pinned-Message Jump • Custom Reactions • Thanos Delete",
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
