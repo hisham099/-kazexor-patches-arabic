@@ -1,3 +1,9 @@
+## [1.105.0-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.104.0...v1.105.0-dev.1) (2026-12-11)
+
+### ✨ New Features
+
+* fix Photos MicroG MDD (0 MB), Zalo [#75](https://github.com/k4z3x0r/kazexor-patches/issues/75)/[#77](https://github.com/k4z3x0r/kazexor-patches/issues/77)/[#78](https://github.com/k4z3x0r/kazexor-patches/issues/78) & recalled vault, Locket gallery upload, and clean-room Maps ([6e502c2](https://github.com/k4z3x0r/kazexor-patches/commit/6e502c2f1a997bbed33a97a76725134fcc32253a)), closes [#66](https://github.com/k4z3x0r/kazexor-patches/issues/66)
+
 ## [1.104.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.103.0...v1.104.0) (2026-12-11)
 
 ### ✨ New Features
