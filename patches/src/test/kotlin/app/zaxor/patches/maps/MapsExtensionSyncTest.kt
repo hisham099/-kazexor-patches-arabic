@@ -105,6 +105,40 @@ class MapsExtensionSyncTest {
                 "formatReceipt(",
                 "showDialog(",
             ),
+            "MapsUiDeclutterAndOledEngine.java" to listOf(
+                "isSponsoredLabel(",
+                "isDarkGrayOledCandidate(",
+                "shouldHideByDynamicMetadata(",
+                "onActivityResume(",
+            ),
+            "MapsLocalVaultAndTimelineEngine.java" to listOf(
+                "saveShortcut(",
+                "addPlace(",
+                "searchPlaces(",
+                "recordTimelineSample(",
+                "exportPlacesToGpx(",
+            ),
+            "MapsSpeedCameraRadarEngine.java" to listOf(
+                "importCsv(",
+                "evaluateNearestAhead(",
+                "generateDualTonePcm(",
+                "registerAlertReceiver(",
+            ),
+            "MapsPowerSaverCockpitMode.java" to listOf(
+                "shouldActivate(",
+                "syncOverlay(",
+            ),
+            "MapsMediaAndVoiceControlEngine.java" to listOf(
+                "sendMediaKey(",
+                "attachMediaBarIfEnabled(",
+                "speakAlert(",
+            ),
+            "MapsNetworkAndRegionToolkit.java" to listOf(
+                "isValidProxyHost(",
+                "saveProxyConfig(",
+                "applyProxySelector(",
+                "normalizeRegionCode(",
+            ),
             "MapsAppLock.java" to listOf("AuroraBackGuard.registerPredictiveBack", "BiometricPrompt"),
             "MapsCompassRadar.java" to listOf("cardinalLabel(float", "bearingDegrees(double", "distanceMeters(double"),
             "MapsGpxImporter.java" to listOf("parseWaypoints(String", "showImportDialog("),
@@ -146,7 +180,7 @@ class MapsExtensionSyncTest {
     }
 
     @Test
-    fun `Maps X0R exports exactly 16 clean-room curated Flagship Suites`() {
+    fun `Maps X0R exports exactly 20 clean-room curated Flagship Suites`() {
         val repoRoot = checkNotNull(locateRepoRoot())
         val mapsDir = File(repoRoot, "patches/src/main/kotlin/app/zaxor/patches/maps")
         val namedRe = Regex("""val\s+[a-zA-Z0-9_]+\s*=\s*patch\s*\(\s*name\s*=\s*"([^"]+)"""", RegexOption.DOT_MATCHES_ALL)
@@ -154,7 +188,7 @@ class MapsExtensionSyncTest {
             .filter { it.isFile && it.extension == "kt" }
             .flatMap { namedRe.findAll(it.readText()).map { m -> m.groupValues[1].trim() } }
             .toList()
-        assertEquals(16, names.size, "Expected 16 clean-room Google Maps Flagship Suites, found ${names.size}: $names")
+        assertEquals(20, names.size, "Expected 20 clean-room Google Maps Flagship Suites, found ${names.size}: $names")
     }
 
     private fun locateRepoRoot(): File? {

@@ -262,6 +262,12 @@ public final class MapsLiveHud {
                 MapsElevationAndSlopeHud.onLocationFix(loc);
                 MapsSpeedLimitAlert.onLocationFix(loc);
                 MapsDrivingGuard.onLocationFix(loc);
+                Activity curAct = currentActivity.get();
+                if (curAct != null) {
+                    MapsLocalVaultAndTimelineEngine.onLocationFix(curAct, loc);
+                    MapsSpeedCameraRadarEngine.onLocationFix(curAct, loc);
+                    MapsPowerSaverCockpitMode.syncOverlay(curAct, loc);
+                }
                 refreshUi(loc);
             }
             @Override public void onStatusChanged(String p, int s, Bundle e) {}
@@ -309,6 +315,7 @@ public final class MapsLiveHud {
         String pBadge = MapsParkingSpot.hudBadge(pill.getContext());
         String tripSeg = MapsTripComputer.hudSegment(ZaxorMapsPrefs.HUD_IMPERIAL);
         String spdBadge = MapsSpeedLimitAlert.hudBadge();
+        String camBadge = MapsSpeedCameraRadarEngine.hudBadge();
         String vmBadge = MapsVietmapWidget.hudBadge();
         String drvBadge = MapsDrivingGuard.hudBadge();
         String thermBadge = MapsThermalShield.hudBadge();
@@ -346,6 +353,7 @@ public final class MapsLiveHud {
         String acc = loc.hasAccuracy() ? ("\u00B1" + Math.round(loc.getAccuracy()) + "m") : "";
         StringBuilder meta = new StringBuilder();
         if (!spdBadge.isEmpty()) meta.append('[').append(spdBadge).append("] ");
+        if (!camBadge.isEmpty()) meta.append('[').append(camBadge).append("] ");
         if (!vmBadge.isEmpty()) meta.append('[').append(vmBadge).append("] ");
         if (!vBadge.isEmpty()) meta.append('[').append(vBadge).append("] ");
         if (!pBadge.isEmpty()) meta.append('[').append(pBadge).append("] ");

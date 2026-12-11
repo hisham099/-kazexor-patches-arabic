@@ -1,10 +1,10 @@
-# Google Maps X0R — Clean-Room Architecture (`16` Curated Flagship Suites)
+# Google Maps X0R — Clean-Room Architecture (`20` Curated Flagship Suites)
 
 - **Target Package:** `com.google.android.apps.maps` (`26.49.00.1032234246`, `minSdk = 29`, Android 10–18 Beta ready)
 - **Runtime Module:** `extensions/maps/` (`extensions/maps.mpe`, pure Java + `shared-ui/` Aurora X0R v5.1, `0` raw reflection calls, `0` root dependencies)
 - **Patch Kernel:** `patches/src/main/kotlin/app/zaxor/patches/maps/` (`5` Kotlin files, `0` hardcoded obfuscated symbols)
 
-## Curated 16-Suite Catalog (`12` Recommended ON / `4` Opt-In OFF)
+## Curated 20-Suite Catalog (`16` Recommended ON / `4` Opt-In OFF)
 
 | # | Suite Name | Default | Category | Highlights |
 |---|---|---:|---|---|
@@ -24,3 +24,7 @@
 | 14 | **Maps X0R Custom App Name & Vector Adaptive Icon Studio** | OFF | System & Coexistence | Split-safe launcher label & 6 original KazeXor geometric Android `<vector>` adaptive icons |
 | 15 | **Maps X0R Play Store Auto-Update Version Lock** | OFF | System & Coexistence | Manifest `versionCode` lock (`2147483647` / custom) |
 | 16 | **Maps X0R HTTPS Proxy & User CA Certificate Trust** | OFF | System & Coexistence | Clean-room `network_security_config` user CA trust (`overridePins="true"`) |
+| 17 | **Ad-Free Declutter, OLED True-Black & Compact Cards Engine** | ON | Display, Thermal & Audio | Clean-room multi-language Sponsored/Ad card remover, RGB luminance `#000000` OLED surface engine, dynamic Ask Maps / Live View / Watermark declutter & compact cards |
+| 18 | **Local Saved Places, Home/Work Chips & Private Timeline** | ON | Cockpit HUD & Road-Trip | 100% on-device Saved Places vault (5 lists, 500 pins, GPX 1.1 export), 1-tap Home/Work launch & opt-in stay-detection private timeline |
+| 19 | **Speed Camera Radar, Acoustic Chime & Road Alerts Hub** | ON | Cockpit HUD & Road-Trip | O(1) spatial-grid offline speed camera radar (CSV import), `±45°` directional cone, 300m/600m/900m horizon, pure-Java PCM sine chime & open road-alert receiver |
+| 20 | **OLED Power-Saver Cockpit, Universal Media, TTS & Proxy Kit** | ON | Display, Thermal & Audio | Pure `#000000` monochrome OLED power-saver cockpit, closable universal `AudioManager` media bar, Android System TTS alerts, per-app HTTP/SOCKS5 ProxySelector & ISO region override |

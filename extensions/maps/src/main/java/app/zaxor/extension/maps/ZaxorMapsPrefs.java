@@ -174,11 +174,38 @@ public final class ZaxorMapsPrefs {
     public static boolean clonePackagePatched() { return false; }
     public static boolean microgCleanRoomPatched() { return false; }
     public static boolean customBrandingPatched() { return false; }
+    public static boolean declutterOledPatched() { return false; }
+    public static boolean localVaultPatched() { return false; }
+    public static boolean speedRadarPatched() { return false; }
+    public static boolean powerMediaProxyPatched() { return false; }
 
     public static final String KEY_FLOATING_PILL = "maps_floating_pill";
     public static final String KEY_HIGH_REFRESH = "maps_high_refresh_120hz";
+    public static final String KEY_HIDE_ADS = "maps_hide_ads";
+    public static final String KEY_HIDE_EXPLORE_TABS = "maps_hide_explore_tabs";
+    public static final String KEY_OLED_TRUE_BLACK = "maps_oled_true_black";
+    public static final String KEY_RECTANGLE_CARDS = "maps_rectangle_cards";
+    public static final String KEY_LOCAL_TIMELINE_ENABLED = "maps_local_timeline_enabled";
+    public static final String KEY_SPEED_RADAR_ENABLED = "maps_speed_radar_enabled";
+    public static final String KEY_SPEED_RADAR_CHIME = "maps_speed_radar_chime";
+    public static final String KEY_POWER_SAVER_AUTO_PCT = "maps_power_saver_auto_pct";
+    public static final String KEY_UNIVERSAL_MEDIA_BAR = "maps_universal_media_bar";
+    public static final String KEY_SYSTEM_TTS_ALERTS = "maps_system_tts_alerts";
+    public static final String KEY_MAP_REGION_CODE = "maps_region_code";
+
     public static volatile boolean FLOATING_PILL = true;
     public static volatile boolean HIGH_REFRESH = true;
+    public static volatile boolean HIDE_ADS = true;
+    public static volatile boolean HIDE_EXPLORE_TABS = false;
+    public static volatile boolean OLED_TRUE_BLACK = false;
+    public static volatile boolean RECTANGLE_CARDS = false;
+    public static volatile boolean LOCAL_TIMELINE_ENABLED = false;
+    public static volatile boolean SPEED_RADAR_ENABLED = true;
+    public static volatile boolean SPEED_RADAR_CHIME = true;
+    public static volatile int POWER_SAVER_AUTO_PCT = 0;
+    public static volatile boolean UNIVERSAL_MEDIA_BAR = false;
+    public static volatile boolean SYSTEM_TTS_ALERTS = false;
+    public static volatile String MAP_REGION_CODE = "";
 
     // Default dp injected by ElevateRightNavButtonsPatch option
     public static int defaultElevateNavDp() { return 165; }
@@ -391,6 +418,16 @@ public final class ZaxorMapsPrefs {
         m.put(KEY_HIGH_CONTRAST_TURN_CARDS, PrefType.BOOL);
         m.put(KEY_FLOATING_PILL, PrefType.BOOL);
         m.put(KEY_HIGH_REFRESH, PrefType.BOOL);
+        m.put(KEY_HIDE_ADS, PrefType.BOOL);
+        m.put(KEY_HIDE_EXPLORE_TABS, PrefType.BOOL);
+        m.put(KEY_OLED_TRUE_BLACK, PrefType.BOOL);
+        m.put(KEY_RECTANGLE_CARDS, PrefType.BOOL);
+        m.put(KEY_SPEED_RADAR_ENABLED, PrefType.BOOL);
+        m.put(KEY_SPEED_RADAR_CHIME, PrefType.BOOL);
+        m.put(KEY_POWER_SAVER_AUTO_PCT, PrefType.INT);
+        m.put(KEY_UNIVERSAL_MEDIA_BAR, PrefType.BOOL);
+        m.put(KEY_SYSTEM_TTS_ALERTS, PrefType.BOOL);
+        m.put(KEY_MAP_REGION_CODE, PrefType.STRING);
         // Deliberately exclude security/privacy-boundary keys (KEY_MASTER_PAUSE, KEY_APP_LOCK_ENABLED,
         // KEY_APP_LOCK_TIMEOUT_SEC, KEY_PRIVACY_SHIELD_MODE, KEY_VIRTUAL_LOC_MODE, KEY_VIRTUAL_LOC_COORDS,
         // quick_notes_* private waypoints, and parking_* saved car location PII) from JSON export/import.
@@ -535,6 +572,21 @@ public final class ZaxorMapsPrefs {
             HIGH_CONTRAST_TURN_CARDS = highContrastTurnCardsPatched() && safeBool(p, KEY_HIGH_CONTRAST_TURN_CARDS, false);
             FLOATING_PILL = floatingPillPatched() && safeBool(p, KEY_FLOATING_PILL, true);
             HIGH_REFRESH = highRefreshPatched() && safeBool(p, KEY_HIGH_REFRESH, true);
+            HIDE_ADS = declutterOledPatched() && safeBool(p, KEY_HIDE_ADS, true);
+            HIDE_EXPLORE_TABS = declutterOledPatched() && safeBool(p, KEY_HIDE_EXPLORE_TABS, false);
+            OLED_TRUE_BLACK = declutterOledPatched() && safeBool(p, KEY_OLED_TRUE_BLACK, false);
+            RECTANGLE_CARDS = declutterOledPatched() && safeBool(p, KEY_RECTANGLE_CARDS, false);
+            LOCAL_TIMELINE_ENABLED = localVaultPatched() && safeBool(p, KEY_LOCAL_TIMELINE_ENABLED, false);
+            SPEED_RADAR_ENABLED = speedRadarPatched() && safeBool(p, KEY_SPEED_RADAR_ENABLED, true);
+            SPEED_RADAR_CHIME = speedRadarPatched() && safeBool(p, KEY_SPEED_RADAR_CHIME, true);
+            POWER_SAVER_AUTO_PCT = powerMediaProxyPatched()
+                    ? MapsPowerSaverCockpitMode.clampAutoBatteryPct(safeInt(p, KEY_POWER_SAVER_AUTO_PCT, 0))
+                    : 0;
+            UNIVERSAL_MEDIA_BAR = powerMediaProxyPatched() && safeBool(p, KEY_UNIVERSAL_MEDIA_BAR, false);
+            SYSTEM_TTS_ALERTS = powerMediaProxyPatched() && safeBool(p, KEY_SYSTEM_TTS_ALERTS, false);
+            MAP_REGION_CODE = powerMediaProxyPatched()
+                    ? MapsNetworkAndRegionToolkit.normalizeRegionCode(safeString(p, KEY_MAP_REGION_CODE, ""))
+                    : "";
         } catch (Throwable ignored) {}
     }
 
@@ -857,6 +909,10 @@ public final class ZaxorMapsPrefs {
         appendFlag(sb, "Battery-Saver GPS Accuracy Pill", batterySaverGpsNoticePatched(), !MASTER_PAUSED && BATTERY_SAVER_GPS_NOTICE);
         appendFlag(sb, "Offline Route & Stop Notes Vault", offlineTripNotesPatched(), !MASTER_PAUSED && OFFLINE_TRIP_NOTES);
         appendFlag(sb, "High-Contrast Turn Cards (WCAG AA)", highContrastTurnCardsPatched(), !MASTER_PAUSED && HIGH_CONTRAST_TURN_CARDS);
+        appendFlag(sb, "Ad-Free Declutter & OLED True-Black", declutterOledPatched(), !MASTER_PAUSED && (HIDE_ADS || OLED_TRUE_BLACK));
+        appendFlag(sb, "Local Saved Places & Private Timeline", localVaultPatched(), !MASTER_PAUSED);
+        appendFlag(sb, "Offline Speed Camera Radar (" + MapsSpeedCameraRadarEngine.cameraCount(ctx) + ")", speedRadarPatched(), !MASTER_PAUSED && SPEED_RADAR_ENABLED);
+        appendFlag(sb, "OLED Power-Saver, Universal Media, TTS & Proxy (" + MapsNetworkAndRegionToolkit.getProxySummary(ctx) + ")", powerMediaProxyPatched(), !MASTER_PAUSED);
 
         sb.append("\n[Runtime Hook Hits]\n");
         Map<String, Integer> hits = snapshotHits();
