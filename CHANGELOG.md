@@ -1,3 +1,9 @@
+## [1.102.0-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.101.1...v1.102.0-dev.1) (2026-12-11)
+
+### ✨ New Features
+
+* Aurora X0R v5.1 core and everyday user-demand studios across all 4 apps ([2740688](https://github.com/k4z3x0r/kazexor-patches/commit/2740688d0f1fee797543eb409601564b641be249))
+
 ## [1.101.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.101.0...v1.101.1) (2026-12-11)
 
 ### 🐛 Bug Fixes
