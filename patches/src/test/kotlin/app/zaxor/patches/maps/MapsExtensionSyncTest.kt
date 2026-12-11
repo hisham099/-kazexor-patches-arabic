@@ -113,6 +113,11 @@ class MapsExtensionSyncTest {
             "MapsOledPowerSaverActivity.java" to listOf("launch(Context", "formatSpeedLine("),
             "MapsFloatingMediaStrip.java" to listOf("parseMediaIntent(", "hudSegment("),
             "MapsRegionAndProxy.java" to listOf("applyRegionOverride()", "syncJavaProxySelector()", "isValidProxyEndpoint("),
+            "MapsWindshieldHudProjector.java" to listOf("smoothSpeedKmh(", "computeSpeedReadoutColor(", "syncOverlay(", "toggle("),
+            "MapsCornerAndGForceTelemetryEngine.java" to listOf("computeTotalG(", "computeLeanAngleDeg(", "stepSprintTimer(", "isImpactSpike(", "showDialog("),
+            "MapsRouteStopOptimizerAndCorridorEngine.java" to listOf("optimizeRoute(", "buildGoogleMapsMultiStopUrls(", "exportOptimizedGpx(", "showDialog("),
+            "MapsGnssSatelliteAndTunnelDeadReckoningEngine.java" to listOf("projectPolar(", "evaluateIntegrity(", "projectDeadReckoning(", "showDialog("),
+            "MapsGeoFenceAndDestinationWakeAlarmEngine.java" to listOf("evaluateAlarms(", "generateWakeSirenPcm(", "showDialog("),
         )
         for ((rel, sigs) in expectedBridges) {
             val f = File(extRoot, rel)
@@ -155,7 +160,7 @@ class MapsExtensionSyncTest {
     }
 
     @Test
-    fun `Maps X0R exports exactly 19 clean-room curated Flagship Suites`() {
+    fun `Maps X0R exports exactly 23 clean-room curated Flagship Suites`() {
         val repoRoot = checkNotNull(locateRepoRoot())
         val mapsDir = File(repoRoot, "patches/src/main/kotlin/app/zaxor/patches/maps")
         val namedRe = Regex("""val\s+[a-zA-Z0-9_]+\s*=\s*patch\s*\(\s*name\s*=\s*"([^"]+)"""", RegexOption.DOT_MATCHES_ALL)
@@ -163,7 +168,7 @@ class MapsExtensionSyncTest {
             .filter { it.isFile && it.extension == "kt" }
             .flatMap { namedRe.findAll(it.readText()).map { m -> m.groupValues[1].trim() } }
             .toList()
-        assertEquals(19, names.size, "Expected 19 clean-room Google Maps Flagship Suites, found ${names.size}: $names")
+        assertEquals(23, names.size, "Expected 23 clean-room Google Maps Flagship Suites, found ${names.size}: $names")
     }
 
     private fun locateRepoRoot(): File? {

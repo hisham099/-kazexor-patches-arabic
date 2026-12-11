@@ -1,9 +1,9 @@
-# Google Maps (`com.google.android.apps.maps`) — Clean-Room 19 Flagship Suites Catalog
+# Google Maps (`com.google.android.apps.maps`) — Clean-Room 23 Flagship Suites Catalog
 
 > **Architecture:** 100% Original Clean-Room KazeXor Implementation (`modified_by = 0`, zero upstream packages, zero hardcoded obfuscated symbols)  
 > **Target Version:** `26.49.00.1032234246` (`versionCode: 1068916962`, `minSdk: 29`) + Forward-Compatible Experimental Target  
-> **Total Curated Suites:** **19** (**15 Recommended Default ON**, **4 Opt-In Default OFF**)  
-> **Non-Root Compatibility:** **19 / 19 (100% Non-Root; zero `su`/Magisk/Xposed/LSPosed, zero `SYSTEM_ALERT_WINDOW`, zero `QUERY_ALL_PACKAGES`)**
+> **Total Curated Suites:** **23** (**19 Recommended Default ON**, **4 Opt-In Default OFF**)  
+> **Non-Root Compatibility:** **23 / 23 (100% Non-Root; zero `su`/Magisk/Xposed/LSPosed, zero `SYSTEM_ALERT_WINDOW`, zero `QUERY_ALL_PACKAGES`)**
 
 ---
 
@@ -58,3 +58,14 @@
 | 17 | **Maps X0R Custom App Name & Vector Adaptive Icon Studio** | **Opt-In** | Split-safe custom launcher label (`Maps X0R`) and 6 original KazeXor geometric `<vector>` adaptive icons (zero third-party PNGs). |
 | 18 | **Maps X0R Play Store Auto-Update Version Lock** | **Opt-In** | Raises manifest `android:versionCode` (default `2147483647`) to block silent Play Store / Aurora Store overwrites. |
 | 19 | **Maps X0R HTTPS Proxy & User CA Certificate Trust** | **Opt-In** | Configures `network_security_config.xml` (`cleartextTrafficPermitted="false"`) to trust user CA certificates (`overridePins="true"`) for AdGuard HTTPS filtering or local proxies. |
+
+---
+
+## 6. Exclusive KazeXor Apex Original Labs (4 Suites — 0% Upstream Overlap)
+
+| # | Suite Name | Default | Key Clean-Room Capabilities |
+| :---: | :--- | :---: | :--- |
+| 20 | **Windshield HUD Mirror Projection & Quick Cockpit Sheet** | **ON** | Pure-`#000000` OLED horizontally mirrored (`scaleX = -1f`) windshield reflection HUD (EMA-smoothed speed, limit amber/red color shift, compass, road grade `%`, speed-camera countdown, GNSS/DR, 4 night-vision palettes) + Floating X0R Pill long-press 1-tap Quick Cockpit Action Sheet. |
+| 21 | **G-Force Friction Circle, Lean-Angle, Sprint & Impact Guard** | **ON** | Hardware accelerometer/gravity 3D G-force Canvas friction circle, motorbike/car lean-angle meter with 1-tap mount zero-calibration, eco-smoothness scorer (`0–100`), GPS `0–60 / 0–100 km/h` sprint stopwatch, and `>= 2.8g` severe-impact cancelable 15s auto-SOS prompt. |
+| 22 | **Offline Multi-Stop Route Optimizer (TSP 2-Opt) & Arrival Alarm** | **ON** | 100% offline Nearest-Neighbor + 2-Opt TSP solver (up to 25 stops, open path or round-trip loop, `< 2 ms`, multi-leg Maps launcher & GPX 1.1 export) + offline proximity Geo-Fence wake-up alarm (up to 10 zones, pure-Java PCM siren, vibration & System TTS callout). |
+| 23 | **GNSS Satellite Skyplot Radar, Anti-Spoof & Tunnel Dead-Reckoning** | **ON** | Multi-constellation `GnssStatus` polar Skyplot Canvas (GPS/GLONASS/Galileo/BeiDou/QZSS/NavIC + Dual-Frequency L5/E5a detection), GPS spoofing/jamming anomaly heuristic monitor, and decaying-velocity Tunnel Dead-Reckoning (`DR +m`) during GPS dropouts. |

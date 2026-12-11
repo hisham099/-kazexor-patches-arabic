@@ -96,6 +96,14 @@ public final class ZaxorMapsPrefs {
     public static final String KEY_JAVA_PROXY_HOST = "maps_proxy_host";
     public static final String KEY_JAVA_PROXY_PORT = "maps_proxy_port";
 
+    // KazeXor Apex Original Labs Keys (Suites #20, #21, #22, #23)
+    public static final String KEY_WINDSHIELD_HUD_COLOR = "maps_windshield_hud_color";
+    public static final String KEY_WINDSHIELD_MIRROR_DEFAULT = "maps_windshield_mirror_default";
+    public static final String KEY_GFORCE_TELEMETRY_ENABLED = "maps_gforce_telemetry_enabled";
+    public static final String KEY_IMPACT_SOS_GUARD = "maps_impact_sos_guard";
+    public static final String KEY_GNSS_MONITOR_ENABLED = "maps_gnss_monitor_enabled";
+    public static final String KEY_TUNNEL_DEAD_RECKONING = "maps_tunnel_dead_reckoning";
+
     // Patch presence markers (rewritten to return true at patch time — 53 Active / 0 Dead)
     public static boolean auroraHubPatched() { return false; }
     public static boolean floatingPillPatched() { return false; }
@@ -150,6 +158,10 @@ public final class ZaxorMapsPrefs {
     public static boolean oledPowerSaverPatched() { return false; }
     public static boolean floatingMediaStripPatched() { return false; }
     public static boolean regionProxyPatched() { return false; }
+    public static boolean windshieldHudPatched() { return false; }
+    public static boolean gForceTelemetryPatched() { return false; }
+    public static boolean routeOptimizerAlarmPatched() { return false; }
+    public static boolean gnssSkyplotPatched() { return false; }
 
     // Fast volatile mirrors refreshed on process start / activity attach / toggle write
     public static volatile boolean MASTER_PAUSED = false;
@@ -214,6 +226,12 @@ public final class ZaxorMapsPrefs {
     public static volatile String JAVA_PROXY_TYPE = "DIRECT";
     public static volatile String JAVA_PROXY_HOST = "";
     public static volatile int JAVA_PROXY_PORT = 0;
+    public static volatile int WINDSHIELD_HUD_COLOR = MapsWindshieldHudProjector.PALETTE_CYAN;
+    public static volatile boolean WINDSHIELD_MIRROR_DEFAULT = true;
+    public static volatile boolean GFORCE_TELEMETRY_ENABLED = false;
+    public static volatile boolean IMPACT_SOS_GUARD = false;
+    public static volatile boolean GNSS_MONITOR_ENABLED = false;
+    public static volatile boolean TUNNEL_DEAD_RECKONING = true;
 
     private static final ConcurrentHashMap<String, AtomicInteger> HOOK_HITS = new ConcurrentHashMap<>();
     private static volatile Context appContext;
@@ -232,6 +250,8 @@ public final class ZaxorMapsPrefs {
             OFFLINE_TRIP_NOTES, HIGH_CONTRAST_TURN_CARDS, LOCAL_TIMELINE_ENABLED,
             SPEED_CAM_RADAR_ENABLED, SPEEDING_CHIME_ENABLED, EXTERNAL_ALERT_BRIDGE,
             FLOATING_MEDIA_STRIP, !MAP_REGION_CODE.isEmpty(),
+            MapsWindshieldHudProjector.isActive(), GFORCE_TELEMETRY_ENABLED, IMPACT_SOS_GUARD,
+            GNSS_MONITOR_ENABLED, TUNNEL_DEAD_RECKONING,
         };
         int active = 0;
         if (!MASTER_PAUSED) {
@@ -328,6 +348,12 @@ public final class ZaxorMapsPrefs {
         m.put(KEY_EXTERNAL_ALERT_BRIDGE, PrefType.BOOL);
         m.put(KEY_FLOATING_MEDIA_STRIP, PrefType.BOOL);
         m.put(KEY_MAP_REGION_CODE, PrefType.STRING);
+        m.put(KEY_WINDSHIELD_HUD_COLOR, PrefType.INT);
+        m.put(KEY_WINDSHIELD_MIRROR_DEFAULT, PrefType.BOOL);
+        m.put(KEY_GFORCE_TELEMETRY_ENABLED, PrefType.BOOL);
+        m.put(KEY_IMPACT_SOS_GUARD, PrefType.BOOL);
+        m.put(KEY_GNSS_MONITOR_ENABLED, PrefType.BOOL);
+        m.put(KEY_TUNNEL_DEAD_RECKONING, PrefType.BOOL);
         // Deliberately exclude security/privacy-boundary keys (KEY_MASTER_PAUSE, KEY_APP_LOCK_*,
         // KEY_PRIVACY_SHIELD_MODE, KEY_VIRTUAL_LOC_MODE, KEY_VIRTUAL_LOC_COORDS, proxy_*,
         // local_places_*, local_timeline_*, quick_notes_*, trip_notes_*, parking_*) from JSON backup.
@@ -461,6 +487,14 @@ public final class ZaxorMapsPrefs {
             JAVA_PROXY_TYPE = regionProxyPatched() ? normalizeProxyType(safeString(p, KEY_JAVA_PROXY_TYPE, "DIRECT")) : "DIRECT";
             JAVA_PROXY_HOST = regionProxyPatched() ? safeString(p, KEY_JAVA_PROXY_HOST, "").trim() : "";
             JAVA_PROXY_PORT = regionProxyPatched() ? clampPort(safeInt(p, KEY_JAVA_PROXY_PORT, 0)) : 0;
+            WINDSHIELD_HUD_COLOR = windshieldHudPatched()
+                    ? MapsWindshieldHudProjector.clampPalette(safeInt(p, KEY_WINDSHIELD_HUD_COLOR, MapsWindshieldHudProjector.PALETTE_CYAN))
+                    : MapsWindshieldHudProjector.PALETTE_CYAN;
+            WINDSHIELD_MIRROR_DEFAULT = windshieldHudPatched() && safeBool(p, KEY_WINDSHIELD_MIRROR_DEFAULT, true);
+            GFORCE_TELEMETRY_ENABLED = gForceTelemetryPatched() && safeBool(p, KEY_GFORCE_TELEMETRY_ENABLED, false);
+            IMPACT_SOS_GUARD = gForceTelemetryPatched() && safeBool(p, KEY_IMPACT_SOS_GUARD, false);
+            GNSS_MONITOR_ENABLED = gnssSkyplotPatched() && safeBool(p, KEY_GNSS_MONITOR_ENABLED, false);
+            TUNNEL_DEAD_RECKONING = gnssSkyplotPatched() && safeBool(p, KEY_TUNNEL_DEAD_RECKONING, true);
         } catch (Throwable ignored) {}
     }
 
@@ -630,6 +664,7 @@ public final class ZaxorMapsPrefs {
             else if (KEY_DRIVING_BREAK_MIN.equals(k)) iv = MapsDrivingGuard.clampBreakMinutes(iv);
             else if (KEY_THERMAL_THRESHOLD_C.equals(k)) iv = MapsThermalShield.clampThresholdC(iv);
             else if (KEY_SPEED_CAM_RADIUS_M.equals(k)) iv = clampRadarRadiusM(iv);
+            else if (KEY_WINDSHIELD_HUD_COLOR.equals(k)) iv = MapsWindshieldHudProjector.clampPalette(iv);
             return iv;
         }
         if (expected == PrefType.STRING && v instanceof String) {
@@ -797,6 +832,10 @@ public final class ZaxorMapsPrefs {
         appendFlag(sb, "OLED Minimal Driving Power-Saver", oledPowerSaverPatched(), !MASTER_PAUSED);
         appendFlag(sb, "Compact Floating Media Strip", floatingMediaStripPatched(), FLOATING_MEDIA_STRIP);
         appendFlag(sb, "Map Region (" + (MAP_REGION_CODE.isEmpty() ? "AUTO" : MAP_REGION_CODE) + ") & Proxy (" + JAVA_PROXY_TYPE + ")", regionProxyPatched(), !MAP_REGION_CODE.isEmpty() || !"DIRECT".equals(JAVA_PROXY_TYPE));
+        appendFlag(sb, "Windshield HUD Mirror Projection", windshieldHudPatched(), !MASTER_PAUSED && MapsWindshieldHudProjector.isActive());
+        appendFlag(sb, "G-Force Friction Circle, Lean & Impact Guard", gForceTelemetryPatched(), !MASTER_PAUSED && (GFORCE_TELEMETRY_ENABLED || IMPACT_SOS_GUARD));
+        appendFlag(sb, "Offline Multi-Stop Route Optimizer & Arrival Alarm (" + MapsGeoFenceAndDestinationWakeAlarmEngine.activeAlarmCount(ctx) + ")", routeOptimizerAlarmPatched(), !MASTER_PAUSED);
+        appendFlag(sb, "GNSS Skyplot Radar & Tunnel Dead-Reckoning", gnssSkyplotPatched(), !MASTER_PAUSED && (GNSS_MONITOR_ENABLED || TUNNEL_DEAD_RECKONING));
 
         sb.append("\n[Runtime Hook Hits]\n");
         Map<String, Integer> hits = snapshotHits();

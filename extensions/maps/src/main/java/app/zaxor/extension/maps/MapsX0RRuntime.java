@@ -274,12 +274,20 @@ public final class MapsX0RRuntime {
                     ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT,
                     Gravity.TOP | Gravity.END);
-            lp.topMargin = Math.round(92 * d);
+            lp.topMargin = Math.round(72 * d);
             lp.rightMargin = Math.round(12 * d);
 
             final float[] dragState = new float[4]; // downX, downY, startTx, startTy
             final boolean[] moved = {false};
+            final boolean[] longPressed = {false};
             final float touchSlop = 8f * d;
+            final android.os.Handler holdHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+            final Runnable longPressTask = () -> {
+                if (!moved[0]) {
+                    longPressed[0] = true;
+                    showQuickCockpitSheet(activity);
+                }
+            };
             pill.setOnTouchListener((v, ev) -> {
                 switch (ev.getActionMasked()) {
                     case MotionEvent.ACTION_DOWN:
@@ -288,12 +296,16 @@ public final class MapsX0RRuntime {
                         dragState[2] = v.getTranslationX();
                         dragState[3] = v.getTranslationY();
                         moved[0] = false;
+                        longPressed[0] = false;
+                        holdHandler.removeCallbacks(longPressTask);
+                        holdHandler.postDelayed(longPressTask, 420L);
                         return true;
                     case MotionEvent.ACTION_MOVE:
                         float dx = ev.getRawX() - dragState[0];
                         float dy = ev.getRawY() - dragState[1];
                         if (Math.abs(dx) > touchSlop || Math.abs(dy) > touchSlop) {
                             moved[0] = true;
+                            holdHandler.removeCallbacks(longPressTask);
                         }
                         if (moved[0]) {
                             v.setTranslationX(dragState[2] + dx);
@@ -301,9 +313,13 @@ public final class MapsX0RRuntime {
                         }
                         return true;
                     case MotionEvent.ACTION_UP:
-                        if (!moved[0]) {
+                        holdHandler.removeCallbacks(longPressTask);
+                        if (!moved[0] && !longPressed[0]) {
                             openSettingsHub(activity);
                         }
+                        return true;
+                    case MotionEvent.ACTION_CANCEL:
+                        holdHandler.removeCallbacks(longPressTask);
                         return true;
                     default:
                         return false;
@@ -311,6 +327,76 @@ public final class MapsX0RRuntime {
             });
 
             decor.addView(pill, lp);
+        } catch (Throwable ignored) {}
+    }
+
+    /** Long-press 1-tap Cockpit Quick-Action Sheet over MapsActivity (strictly *Patched() gated). */
+    public static void showQuickCockpitSheet(final Activity activity) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()
+                || MapsAppLock.isLockedOrUnauthenticated(activity)) return;
+        try {
+            final boolean vi = "vi".equalsIgnoreCase(MapsI18n.t(activity, "vi", "en"));
+            java.util.List<String> labels = new java.util.ArrayList<>();
+            java.util.List<Runnable> actions = new java.util.ArrayList<>();
+
+            if (ZaxorMapsPrefs.windshieldHudPatched() && !ZaxorMapsPrefs.isMasterPaused()) {
+                labels.add(MapsWindshieldHudProjector.isActive()
+                        ? (vi ? "Tắt Chiếu Gương Kính Lái (Windshield HUD)" : "Exit Windshield HUD Mirror")
+                        : (vi ? "Chiếu Gương Kính Lái OLED (Windshield HUD)" : "Launch Windshield HUD Mirror"));
+                actions.add(() -> MapsWindshieldHudProjector.toggle(activity));
+            }
+            if (ZaxorMapsPrefs.oledPowerSaverPatched() && !ZaxorMapsPrefs.isMasterPaused()) {
+                labels.add(vi ? "Mở Buồng lái Siêu Tiết kiệm Pin OLED (#000000)" : "Launch OLED Driving Power-Saver");
+                actions.add(() -> MapsOledPowerSaverActivity.launch(activity));
+            }
+            if (ZaxorMapsPrefs.gForceTelemetryPatched() && !ZaxorMapsPrefs.isMasterPaused()) {
+                labels.add(vi ? "Mở G-Force, Góc Nghiêng & Sprint Studio" : "Open G-Force, Lean & Sprint Studio");
+                actions.add(() -> MapsCornerAndGForceTelemetryEngine.showDialog(activity));
+            }
+            if (ZaxorMapsPrefs.routeOptimizerAlarmPatched() && !ZaxorMapsPrefs.isMasterPaused()) {
+                labels.add(vi ? "Tối ưu Lộ trình Đa điểm (TSP 2-Opt Offline)" : "Multi-Stop Route Optimizer (TSP 2-Opt)");
+                actions.add(() -> MapsRouteStopOptimizerAndCorridorEngine.showDialog(activity));
+                labels.add(vi ? "Đặt Báo Thức Đến Điểm (Geo-Fence Offline)" : "Offline Proximity Wake-Up Alarm");
+                actions.add(() -> MapsGeoFenceAndDestinationWakeAlarmEngine.showDialog(activity));
+            }
+            if (ZaxorMapsPrefs.gnssSkyplotPatched() && !ZaxorMapsPrefs.isMasterPaused()) {
+                labels.add(vi ? "Radar Vệ tinh GNSS & Dẫn đường Hầm" : "GNSS Satellite Skyplot & Tunnel DR");
+                actions.add(() -> MapsGnssSatelliteAndTunnelDeadReckoningEngine.showDialog(activity));
+            }
+            if (ZaxorMapsPrefs.localPlacesVaultPatched() && !ZaxorMapsPrefs.isMasterPaused()) {
+                java.util.List<MapsLocalPlacesVault.SavedPlace> all = MapsLocalPlacesVault.loadPlaces(activity);
+                MapsLocalPlacesVault.SavedPlace home = MapsLocalPlacesVault.findShortcut(all, MapsLocalPlacesVault.CAT_HOME);
+                if (home != null) {
+                    labels.add(vi ? "Dẫn đường 1 chạm về Nhà (Home)" : "1-Tap Navigate Home");
+                    actions.add(() -> MapsLocalPlacesVault.launchRoute(activity, home));
+                }
+                MapsLocalPlacesVault.SavedPlace work = MapsLocalPlacesVault.findShortcut(all, MapsLocalPlacesVault.CAT_WORK);
+                if (work != null) {
+                    labels.add(vi ? "Dẫn đường 1 chạm tới Cơ quan (Work)" : "1-Tap Navigate Work");
+                    actions.add(() -> MapsLocalPlacesVault.launchRoute(activity, work));
+                }
+            }
+            if (ZaxorMapsPrefs.emergencySosPatched() && !ZaxorMapsPrefs.isMasterPaused()) {
+                labels.add(vi ? "Thẻ Cấp Cứu SOS Tọa độ GPS" : "Emergency SOS GPS Card");
+                actions.add(() -> MapsSosCard.show(activity, MapsLiveHud.getLastLocation()));
+            }
+            labels.add(vi ? "Mở Trung tâm Điều khiển Maps X0R" : "Open Full Maps X0R Control Hub");
+            actions.add(() -> openSettingsHub(activity));
+            labels.add(ZaxorMapsPrefs.isMasterPaused()
+                    ? (vi ? "Tiếp tục Maps X0R (Bỏ Master Pause)" : "Resume Maps X0R (Exit Master Pause)")
+                    : (vi ? "Tạm dừng toàn bộ (Master Pause)" : "Master Pause (Stock Behavior)"));
+            actions.add(() -> ZaxorMapsPrefs.setMasterPaused(activity, !ZaxorMapsPrefs.isMasterPaused()));
+
+            android.app.AlertDialog dlg = new android.app.AlertDialog.Builder(activity)
+                    .setTitle(vi ? "Bảng Điều Khiển Nhanh Maps X0R" : "Maps X0R Quick Cockpit Sheet")
+                    .setItems(labels.toArray(new String[0]), (d, which) -> {
+                        if (which >= 0 && which < actions.size()) actions.get(which).run();
+                    })
+                    .setNegativeButton(vi ? "Đóng" : "Close", null)
+                    .create();
+            MapsWindowSecurity.secureDialog(activity, dlg);
+            dlg.show();
+            ZaxorMapsPrefs.recordHit("cockpit.quick_sheet");
         } catch (Throwable ignored) {}
     }
 
@@ -348,6 +434,9 @@ public final class MapsX0RRuntime {
                 MapsVietmapWidget.onForegroundResume(activity);
                 MapsSpeedCameraRadar.onForegroundResume(activity);
                 MapsFloatingMediaStrip.onForegroundResume(activity);
+                MapsWindshieldHudProjector.syncOverlay(activity, MapsLiveHud.getLastLocation());
+                MapsCornerAndGForceTelemetryEngine.onActivityResume(activity);
+                MapsGnssSatelliteAndTunnelDeadReckoningEngine.onActivityResume(activity);
                 attachFloatingPill(activity);
             } catch (Throwable ignored) {}
         }
@@ -368,6 +457,8 @@ public final class MapsX0RRuntime {
                 MapsVietmapWidget.onForegroundPause();
                 MapsSpeedCameraRadar.onForegroundPause(activity);
                 MapsFloatingMediaStrip.onForegroundPause(activity);
+                MapsCornerAndGForceTelemetryEngine.onActivityPause();
+                MapsGnssSatelliteAndTunnelDeadReckoningEngine.onActivityPause();
             } catch (Throwable ignored) {}
         }
 

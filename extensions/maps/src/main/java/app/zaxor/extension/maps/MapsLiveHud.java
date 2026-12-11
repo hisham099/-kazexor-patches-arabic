@@ -78,16 +78,52 @@ public final class MapsLiveHud {
         refreshUi(lastLocation);
     }
 
+    public static Location getLastLocation() {
+        return lastLocation;
+    }
+
+    /** True iff any clean-room GPS telemetry engine currently needs foreground location updates. */
+    public static boolean hasAnyTelemetrySubscriber(Activity activity) {
+        if (ZaxorMapsPrefs.isMasterPaused()) return false;
+        if (ZaxorMapsPrefs.liveHudPatched() && ZaxorMapsPrefs.LIVE_HUD) return true;
+        if (ZaxorMapsPrefs.speedCameraRadarPatched() && (ZaxorMapsPrefs.SPEED_CAM_RADAR_ENABLED || ZaxorMapsPrefs.SPEEDING_CHIME_ENABLED)) return true;
+        if (ZaxorMapsPrefs.localPlacesVaultPatched() && ZaxorMapsPrefs.LOCAL_TIMELINE_ENABLED) return true;
+        if (MapsGpxRecorder.isRecording() || MapsTripComputer.isActive()) return true;
+        if (MapsWindshieldHudProjector.isActive()) return true;
+        if (ZaxorMapsPrefs.gForceTelemetryPatched() && (ZaxorMapsPrefs.GFORCE_TELEMETRY_ENABLED || ZaxorMapsPrefs.IMPACT_SOS_GUARD)) return true;
+        if (ZaxorMapsPrefs.gnssSkyplotPatched() && (ZaxorMapsPrefs.GNSS_MONITOR_ENABLED || ZaxorMapsPrefs.TUNNEL_DEAD_RECKONING)) return true;
+        if (ZaxorMapsPrefs.routeOptimizerAlarmPatched() && MapsGeoFenceAndDestinationWakeAlarmEngine.hasActiveAlarms(activity)) return true;
+        return false;
+    }
+
+    /** Ensures the unified GPS Telemetry Bus is running whenever any engine requires location fixes. */
+    public static void ensureTelemetryRunning(Activity activity) {
+        if (activity == null || MapsAppLock.isLockedOrUnauthenticated(activity)) return;
+        currentActivity = new WeakReference<>(activity);
+        if (hasAnyTelemetrySubscriber(activity)) {
+            if (listener == null) {
+                startLocationUpdates(activity);
+            }
+        } else {
+            stopLocationUpdates();
+        }
+    }
+
     public static void onResume(Activity activity) {
         if (activity == null) return;
         try {
             ZaxorMapsPrefs.refresh(activity);
-            if (!ZaxorMapsPrefs.liveHudPatched() || ZaxorMapsPrefs.isMasterPaused()
-                    || !ZaxorMapsPrefs.LIVE_HUD || MapsAppLock.isLockedOrUnauthenticated(activity)) {
+            if (MapsAppLock.isLockedOrUnauthenticated(activity) || ZaxorMapsPrefs.isMasterPaused()) {
                 detach(activity);
                 return;
             }
             currentActivity = new WeakReference<>(activity);
+            boolean showPill = ZaxorMapsPrefs.liveHudPatched() && ZaxorMapsPrefs.LIVE_HUD;
+            if (!showPill) {
+                removePillOnly(activity);
+                ensureTelemetryRunning(activity);
+                return;
+            }
             ViewGroup decor = (ViewGroup) activity.getWindow().getDecorView();
             View existing = decor.findViewWithTag(TAG_HUD);
             if (existing == null) {
@@ -96,7 +132,7 @@ public final class MapsLiveHud {
                         ViewGroup.LayoutParams.WRAP_CONTENT,
                         ViewGroup.LayoutParams.WRAP_CONTENT,
                         Gravity.TOP | Gravity.END);
-                lp.topMargin = dp(activity, 118);
+                lp.topMargin = dp(activity, 116);
                 lp.rightMargin = dp(activity, 12);
                 decor.addView(pill, lp);
                 ZaxorMapsPrefs.recordHit("hud.attached");
@@ -140,14 +176,18 @@ public final class MapsLiveHud {
         detach(activity);
     }
 
-    private static void detach(Activity activity) {
-        stopLocationUpdates();
-        MapsVietmapWidget.onForegroundPause();
+    private static void removePillOnly(Activity activity) {
         try {
             ViewGroup decor = (ViewGroup) activity.getWindow().getDecorView();
             View existing = decor.findViewWithTag(TAG_HUD);
             if (existing != null) decor.removeView(existing);
         } catch (Throwable ignored) {}
+    }
+
+    private static void detach(Activity activity) {
+        stopLocationUpdates();
+        MapsVietmapWidget.onForegroundPause();
+        removePillOnly(activity);
     }
 
     private static View buildPill(final Activity activity) {
@@ -262,10 +302,14 @@ public final class MapsLiveHud {
                 MapsElevationAndSlopeHud.onLocationFix(loc);
                 MapsSpeedLimitAlert.onLocationFix(loc);
                 MapsDrivingGuard.onLocationFix(loc);
+                MapsCornerAndGForceTelemetryEngine.onLocationFix(loc);
+                MapsGnssSatelliteAndTunnelDeadReckoningEngine.onLocationFix(loc);
                 Activity curAct = currentActivity.get();
                 if (curAct != null) {
                     MapsLocalPlacesVault.onLocationFix(curAct, loc);
                     MapsSpeedCameraRadar.onLocationFix(curAct, loc);
+                    MapsWindshieldHudProjector.syncOverlay(curAct, loc);
+                    MapsGeoFenceAndDestinationWakeAlarmEngine.onLocationFix(curAct, loc);
                 }
                 refreshUi(loc);
             }
@@ -319,6 +363,9 @@ public final class MapsLiveHud {
         String mediaBadge = MapsFloatingMediaStrip.hudSegment();
         String drvBadge = MapsDrivingGuard.hudBadge();
         String thermBadge = MapsThermalShield.hudBadge();
+        String gnssBadge = MapsGnssSatelliteAndTunnelDeadReckoningEngine.hudBadge();
+        String alarmBadge = MapsGeoFenceAndDestinationWakeAlarmEngine.hudBadge();
+        String gBadge = MapsCornerAndGForceTelemetryEngine.hudBadge();
         boolean overspeed = (loc != null && MapsSpeedLimitAlert.isOverspeedActive())
                 || MapsVietmapWidget.isOverspeedActive()
                 || MapsSpeedCameraRadar.isAlertActive();
@@ -357,6 +404,9 @@ public final class MapsLiveHud {
         if (!spdBadge.isEmpty()) meta.append('[').append(spdBadge).append("] ");
         if (!vmBadge.isEmpty()) meta.append('[').append(vmBadge).append("] ");
         if (!camBadge.isEmpty()) meta.append('[').append(camBadge).append("] ");
+        if (!alarmBadge.isEmpty()) meta.append('[').append(alarmBadge).append("] ");
+        if (!gnssBadge.isEmpty()) meta.append('[').append(gnssBadge).append("] ");
+        if (!gBadge.isEmpty()) meta.append('[').append(gBadge).append("] ");
         if (!vBadge.isEmpty()) meta.append('[').append(vBadge).append("] ");
         if (!pBadge.isEmpty()) meta.append('[').append(pBadge).append("] ");
         if (!drvBadge.isEmpty()) meta.append('[').append(drvBadge).append("] ");
@@ -499,6 +549,24 @@ public final class MapsLiveHud {
                 items.add(MapsI18n.t(activity, "Mở sổ điểm đánh dấu (" + noteCount + ")", "Open offline waypoints (" + noteCount + ")"));
                 actions.add(() -> MapsQuickNotes.showVaultDialog(activity, new double[] {lat, lng}, null));
             }
+        }
+        if (ZaxorMapsPrefs.windshieldHudPatched() && !ZaxorMapsPrefs.isMasterPaused()) {
+            items.add(MapsI18n.t(activity, "Chiếu Gương Kính Lái (Windshield HUD)", "Project Mirrored Windshield HUD"));
+            actions.add(() -> MapsWindshieldHudProjector.toggle(activity));
+        }
+        if (ZaxorMapsPrefs.gForceTelemetryPatched() && !ZaxorMapsPrefs.isMasterPaused()) {
+            items.add(MapsI18n.t(activity, "G-Force, Góc Nghiêng & Sprint Studio", "G-Force, Lean-Angle & Sprint Studio"));
+            actions.add(() -> MapsCornerAndGForceTelemetryEngine.showDialog(activity));
+        }
+        if (ZaxorMapsPrefs.routeOptimizerAlarmPatched() && !ZaxorMapsPrefs.isMasterPaused()) {
+            items.add(MapsI18n.t(activity, "Tối ưu Lộ trình Đa điểm (TSP 2-Opt)", "Offline Multi-Stop Route Optimizer"));
+            actions.add(() -> MapsRouteStopOptimizerAndCorridorEngine.showDialog(activity));
+            items.add(MapsI18n.t(activity, "Báo Thức Địa Điểm Ngoại Tuyến (Geo-Fence)", "Offline Arrival Wake-Up Alarm"));
+            actions.add(() -> MapsGeoFenceAndDestinationWakeAlarmEngine.showDialog(activity));
+        }
+        if (ZaxorMapsPrefs.gnssSkyplotPatched() && !ZaxorMapsPrefs.isMasterPaused()) {
+            items.add(MapsI18n.t(activity, "Radar Vệ tinh GNSS & Dẫn đường Hầm", "GNSS Skyplot Radar & Tunnel DR"));
+            actions.add(() -> MapsGnssSatelliteAndTunnelDeadReckoningEngine.showDialog(activity));
         }
 
         dismissDialog();

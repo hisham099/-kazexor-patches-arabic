@@ -61,16 +61,16 @@ public final class MapsX0RSettingsActivity extends Activity {
         String hostVer = AuroraHubChrome.resolveHostVersion(this);
         String[] changelog = vi
                 ? new String[] {
-                        "100% Clean-Room KazeXor Maps X0R (0% mã nguồn vay mượn, giáp Android 15–18 Beta)",
-                        "Aurora X0R v5.1 Spatial Glass: 248 ngôn ngữ / 17 RTL, 1-Tap Presets & Rollback, .kxprof Backup",
-                        "HUD GPS tốc độ + Độ cao & % Độ dốc đèo núi + Dự báo tầm chạy Xăng/EV + Chia phí BOT & Checklist",
-                        "La bàn tìm xe, Ghi/Nhập GPX, Ghi chú offline, Khóa vân tay, GPS ảo & Cầu nối VIETMAP LIVE"
+                        "100% Clean-Room KazeXor Maps X0R Apex (23 Suites nguyên bản, modified_by = 0, giáp Android 15–18 Beta)",
+                        "ĐỘC QUYỀN: Chiếu gương kính lái OLED Windshield HUD, G-Force/Góc nghiêng/Sprint 0–100 & Auto-SOS va chạm",
+                        "ĐỘC QUYỀN: Tối ưu lộ trình đa điểm TSP 2-Opt Offline, Báo thức đến điểm Geo-Fence & Radar GNSS L5 + Hầm",
+                        "Kho Địa điểm cục bộ + Radar Camera OSM/ALPR + OLED Power-Saver + Live GPS HUD + Aurora X0R v5.1 (248 ngôn ngữ)"
                 }
                 : new String[] {
-                        "100% Clean-Room KazeXor Maps X0R (zero upstream code, Android 15–18 Beta compat guard)",
-                        "Aurora X0R v5.1 Spatial Glass: 248 locales / 17 RTL, 1-Tap Presets & Rollback, .kxprof Backup",
-                        "Live GPS HUD + Altitude & Road Grade % + Fuel/EV Range Guardian + Split-Fare & Checklist",
-                        "Parked-Car Compass Radar, GPX Recorder/Importer, Offline Notes, Biometric Lock, Virtual GPS & VietMap Bridge"
+                        "100% Clean-Room KazeXor Maps X0R Apex (23 original suites, modified_by = 0, Android 15–18 Beta guard)",
+                        "EXCLUSIVE: Mirrored OLED Windshield HUD, G-Force Friction Circle, Lean-Angle, 0–100 Sprint & Impact SOS Guard",
+                        "EXCLUSIVE: Offline TSP 2-Opt Multi-Stop Route Optimizer, Proximity Arrival Wake Alarm & GNSS L5 Skyplot + Tunnel DR",
+                        "Local Places Vault + Offline OSM/ALPR Radar + OLED Power-Saver + Live GPS HUD + Aurora X0R v5.1 (248 locales)"
                 };
         return new AuroraTokens.BrandSpec(
                 "Maps X0R",
@@ -380,6 +380,56 @@ public final class MapsX0RSettingsActivity extends Activity {
                             "Region: " + (ZaxorMapsPrefs.MAP_REGION_CODE.isEmpty() ? "Auto" : ZaxorMapsPrefs.MAP_REGION_CODE)
                                     + " • Proxy: " + ZaxorMapsPrefs.JAVA_PROXY_TYPE),
                     () -> MapsRegionAndProxy.showConfigDialog(this));
+        }
+
+        // 2b. Exclusive KazeXor Apex Original Labs (Windshield HUD, G-Force/Lean, TSP Optimizer, Arrival Alarm, GNSS Skyplot)
+        if (ZaxorMapsPrefs.windshieldHudPatched() || ZaxorMapsPrefs.gForceTelemetryPatched()
+                || ZaxorMapsPrefs.routeOptimizerAlarmPatched() || ZaxorMapsPrefs.gnssSkyplotPatched()) {
+            addSectionTitle(box, t("Phòng Lab Độc Quyền KazeXor Apex (0% Copy)", "Exclusive KazeXor Apex Original Labs"));
+        }
+        if (ZaxorMapsPrefs.windshieldHudPatched()) {
+            addActionRow(box, t("Chiếu Gương Kính Lái OLED (Windshield HUD)", "Mirrored OLED Windshield HUD Projector"),
+                    MapsWindshieldHudProjector.statusSummary(isViUi()),
+                    () -> MapsWindshieldHudProjector.toggle(this));
+            addBoolToggle(box, t("Mặc định lật gương ngang (Đặt trên Taplo kính lái)", "Default Horizontal Mirror Flip (Windshield Mode)"),
+                    t("Lật ngược hiển thị để phản chiếu chuẩn trên kính lái ô tô ban đêm (nhấn giữ nút X0R mở nhanh)", "Mirrors readout horizontally for crisp car windshield reflection (long-press X0R pill for Quick Sheet)"),
+                    ZaxorMapsPrefs.WINDSHIELD_MIRROR_DEFAULT,
+                    on -> ZaxorMapsPrefs.setBool(this, ZaxorMapsPrefs.KEY_WINDSHIELD_MIRROR_DEFAULT, on));
+        }
+        if (ZaxorMapsPrefs.gForceTelemetryPatched()) {
+            addActionRow(box, t("G-Force Friction Circle, Góc Nghiêng & Sprint 0–100", "G-Force Friction Circle, Lean-Angle & 0–100 Sprint"),
+                    t("Đo lực G, góc nghiêng xe máy/ô tô, điểm lái êm Eco & bấm giờ 0–60/0–100 km/h", "Real-time G-force graph, motorbike/car lean meter, eco-smoothness & GPS sprint stopwatch"),
+                    () -> MapsCornerAndGForceTelemetryEngine.showDialog(this));
+            addBoolToggle(box, t("Hiện huy hiệu Lực G / Góc nghiêng / Eco trên HUD", "Show Live G-Force / Lean / Eco Telemetry on HUD"),
+                    t("Dùng cảm biến gia tốc/trọng lực chuẩn không cần thêm quyền", "Uses standard accelerometer/gravity sensors with zero extra permissions"),
+                    ZaxorMapsPrefs.GFORCE_TELEMETRY_ENABLED,
+                    on -> ZaxorMapsPrefs.setBool(this, ZaxorMapsPrefs.KEY_GFORCE_TELEMETRY_ENABLED, on));
+            addBoolToggle(box, t("Cảnh báo Va chạm Mạnh & Tự mở SOS (Impact Guard)", "Severe Impact Auto-SOS Countdown Guard (>= 2.8g)"),
+                    t("Tự đếm ngược 15 giây mở Thẻ Cấp cứu SOS nếu cảm biến phát hiện va chạm >= 2.8g khi đang chạy", "Triggers cancelable 15s Emergency SOS countdown on >= 2.8g impact spikes"),
+                    ZaxorMapsPrefs.IMPACT_SOS_GUARD,
+                    on -> ZaxorMapsPrefs.setBool(this, ZaxorMapsPrefs.KEY_IMPACT_SOS_GUARD, on));
+        }
+        if (ZaxorMapsPrefs.routeOptimizerAlarmPatched()) {
+            addActionRow(box, t("Tối ưu Lộ trình Đa điểm Offline (TSP 2-Opt)", "Offline Multi-Stop Route Optimizer (TSP 2-Opt)"),
+                    t("Sắp xếp tới 25 điểm giao hàng / du lịch ngắn nhất trong < 2ms, mở thẳng Google Maps & xuất GPX", "Reorders up to 25 stops offline in < 2ms, launches multi-stop Maps & exports GPX"),
+                    () -> MapsRouteStopOptimizerAndCorridorEngine.showDialog(this));
+            addActionRow(box, t("Báo Thức Địa Điểm Ngoại Tuyến (Geo-Fence Wake Alarm)", "Offline Proximity Geo-Fence & Arrival Wake Alarm"),
+                    t("Đang bật " + MapsGeoFenceAndDestinationWakeAlarmEngine.activeAlarmCount(this) + " vùng báo thức — ngủ xe khách/tàu hỏa không sợ lỡ trạm",
+                            MapsGeoFenceAndDestinationWakeAlarmEngine.activeAlarmCount(this) + " active zones — PCM siren + vibration + TTS wake alarm before arrival"),
+                    () -> MapsGeoFenceAndDestinationWakeAlarmEngine.showDialog(this));
+        }
+        if (ZaxorMapsPrefs.gnssSkyplotPatched()) {
+            addActionRow(box, t("Radar Vệ tinh GNSS, L5 & Kiểm định Chống Giả mạo", "GNSS Satellite Skyplot Radar & Anti-Spoof Monitor"),
+                    t("Biểu đồ cực GPS/GLONASS/Galileo/BeiDou, phát hiện L5 & cảnh báo nhiễu/giả mạo GPS", "Polar skyplot for all constellations, Dual-Freq L5 detection & spoofing/jamming heuristics"),
+                    () -> MapsGnssSatelliteAndTunnelDeadReckoningEngine.showDialog(this));
+            addBoolToggle(box, t("Hiển thị số vệ tinh GNSS / L5 trên HUD", "Show Live GNSS Satellite / L5 Badge on HUD"),
+                    t("Theo dõi trực tiếp số vệ tinh khóa sóng và cảnh báo nhiễu GPS", "Displays locked/visible satellite count and integrity anomalies"),
+                    ZaxorMapsPrefs.GNSS_MONITOR_ENABLED,
+                    on -> ZaxorMapsPrefs.setBool(this, ZaxorMapsPrefs.KEY_GNSS_MONITOR_ENABLED, on));
+            addBoolToggle(box, t("Tự ước lượng khoảng cách trong Hầm (Tunnel Dead-Reckoning)", "Tunnel Dead-Reckoning Distance Estimator"),
+                    t("Tự ngoại suy quãng đường (DR +m) khi mất sóng GPS giữa đường hầm Hải Vân / Thủ Thiêm", "Smoothly projects distance & position along heading when GPS drops in tunnels"),
+                    ZaxorMapsPrefs.TUNNEL_DEAD_RECKONING,
+                    on -> ZaxorMapsPrefs.setBool(this, ZaxorMapsPrefs.KEY_TUNNEL_DEAD_RECKONING, on));
         }
 
         // 3. Display, Thermal, Navigation & Privacy Toggles (Strictly *Patched() Gated)

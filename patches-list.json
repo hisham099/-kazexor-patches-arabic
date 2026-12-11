@@ -1194,6 +1194,90 @@
       "options": []
     },
     {
+      "name": "G-Force Friction Circle, Lean-Angle, Sprint & Impact Guard",
+      "description": "[4 Features] • Live Hardware Accelerometer G-Force Vector & Custom Canvas Friction Circle • Motorbike/Car Lean-Angle Meter with 1-Tap Mount Zero Calibration • Driving Smoothness Eco-Score (0–100) & GPS 0–60/0–100 km/h Sprint Stopwatch • >= 2.8g Severe Impact Auto-SOS 15s Countdown Guard",
+      "default": true,
+      "category": "Cockpit HUD & Road-Trip",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.maps",
+          "name": "Google Maps",
+          "description": "100% Clean-Room KazeXor Maps X0R: Aurora v5.1 Hub, Android 18 Guard, Live GPS HUD & Slope, Fuel/EV Range, GPX, Privacy Lock & Coexistence.",
+          "apkFileType": "APK",
+          "appIconColor": "#14B8A6",
+          "signatures": [
+            "7ce83c1b71f3d572fed04c8d40c5cb10ff75e6d87d9df6fbd53f0468c2905053",
+            "f0fd6c5b410f25cb25c3b53346c8972fae30f8ee7411df910480ad6b2d60db83"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.49.00.1032234246",
+              "versionCodes": {
+                "ARM64_V8A": 1068916962,
+                "ARMEABI_V7A": 1068916962,
+                "X86_64": 1068916962,
+                "X86": 1068916962
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "GNSS Satellite Skyplot Radar, Anti-Spoof & Tunnel Dead-Reckoning",
+      "description": "[3 Features] • Multi-Constellation GNSS Live Monitor (GPS/GLONASS/Galileo/BeiDou/QZSS/NavIC + Dual-Freq L5/E5a Detection) & Vector Polar Skyplot Radar • Anti-Spoofing & Jamming Anomaly Heuristic Detector • Tunnel Dead-Reckoning Distance & Position Predictor During GPS Dropouts",
+      "default": true,
+      "category": "Cockpit HUD & Road-Trip",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.maps",
+          "name": "Google Maps",
+          "description": "100% Clean-Room KazeXor Maps X0R: Aurora v5.1 Hub, Android 18 Guard, Live GPS HUD & Slope, Fuel/EV Range, GPX, Privacy Lock & Coexistence.",
+          "apkFileType": "APK",
+          "appIconColor": "#14B8A6",
+          "signatures": [
+            "7ce83c1b71f3d572fed04c8d40c5cb10ff75e6d87d9df6fbd53f0468c2905053",
+            "f0fd6c5b410f25cb25c3b53346c8972fae30f8ee7411df910480ad6b2d60db83"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.49.00.1032234246",
+              "versionCodes": {
+                "ARM64_V8A": 1068916962,
+                "ARMEABI_V7A": 1068916962,
+                "X86_64": 1068916962,
+                "X86": 1068916962
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Ghost Mode & Stealth Privacy Suite",
       "description": "[10 Features] • Master 1-Tap Ghost Mode (6 shields) • Local Recalled Message Keeper & Searchable Vault (opt-in, inline badge + TXT/JSON export) • Hide Read Receipts (+ on-demand Mark as Read btn) • Hide Delivery Receipts • Hide Typing Indicator • Hide Voice-Recording Indicator • Anonymous Story Views • Private Online Presence • Per-Chat Read-Only Composer Lock • Custom Disappearing TTL (10s–7d) & E2EE Everywhere",
       "default": true,
@@ -2304,6 +2388,48 @@
     {
       "name": "Offline GPX Recorder, Waypoint Importer & Notes Vault",
       "description": "[4 Features] • 100% Offline GPX Trip Recorder & Coordinate Conversion Toolkit • Offline GPX Waypoint Importer with Direct Route Launch • On-Device Quick Waypoint Notes Vault (Pin/Fuel/Parking/Hazard/Favorite) • Local Offline Route & Stop Notes Vault",
+      "default": true,
+      "category": "Cockpit HUD & Road-Trip",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.maps",
+          "name": "Google Maps",
+          "description": "100% Clean-Room KazeXor Maps X0R: Aurora v5.1 Hub, Android 18 Guard, Live GPS HUD & Slope, Fuel/EV Range, GPX, Privacy Lock & Coexistence.",
+          "apkFileType": "APK",
+          "appIconColor": "#14B8A6",
+          "signatures": [
+            "7ce83c1b71f3d572fed04c8d40c5cb10ff75e6d87d9df6fbd53f0468c2905053",
+            "f0fd6c5b410f25cb25c3b53346c8972fae30f8ee7411df910480ad6b2d60db83"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.49.00.1032234246",
+              "versionCodes": {
+                "ARM64_V8A": 1068916962,
+                "ARMEABI_V7A": 1068916962,
+                "X86_64": 1068916962,
+                "X86": 1068916962
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Offline Multi-Stop Route Optimizer (TSP 2-Opt) & Arrival Alarm",
+      "description": "[2 Features] • 100% Offline Multi-Stop Route Optimizer (Nearest-Neighbor + 2-Opt Solver up to 25 Stops, Open Path or Round-Trip Loop, Distance Saved Metrics, Multi-Leg Maps Launcher & GPX 1.1 Export) • Offline Proximity Geo-Fence & Commuter Arrival Wake-Up Alarm (Up to 10 Zones, PCM Siren, Vibration & TTS Voice Callout)",
       "default": true,
       "category": "Cockpit HUD & Road-Trip",
       "compatiblePackages": [
@@ -3725,6 +3851,48 @@
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Windshield HUD Mirror Projection & Quick Cockpit Sheet",
+      "description": "[2 Features] • Pure-#000000 OLED Horizontally Mirrored Windshield Projection HUD (EMA-Smoothed Speed, Speed-Limit Color Shift, Compass, Road Grade %, Radar & 4 Night-Vision Palettes) • Floating X0R Pill Long-Press 1-Tap Quick Cockpit Action Sheet",
+      "default": true,
+      "category": "Display, Thermal & Audio",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.maps",
+          "name": "Google Maps",
+          "description": "100% Clean-Room KazeXor Maps X0R: Aurora v5.1 Hub, Android 18 Guard, Live GPS HUD & Slope, Fuel/EV Range, GPX, Privacy Lock & Coexistence.",
+          "apkFileType": "APK",
+          "appIconColor": "#14B8A6",
+          "signatures": [
+            "7ce83c1b71f3d572fed04c8d40c5cb10ff75e6d87d9df6fbd53f0468c2905053",
+            "f0fd6c5b410f25cb25c3b53346c8972fae30f8ee7411df910480ad6b2d60db83"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.49.00.1032234246",
+              "versionCodes": {
+                "ARM64_V8A": 1068916962,
+                "ARMEABI_V7A": 1068916962,
+                "X86_64": 1068916962,
+                "X86": 1068916962
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
               "description": null
             }
           ]

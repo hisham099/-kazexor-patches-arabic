@@ -478,3 +478,71 @@ val mapsOledPowerMediaRegionSuitePatch = patch(
         markMapsPatched("oledPowerSaverPatched", "floatingMediaStripPatched", "regionProxyPatched")
     }
 }
+
+@Suppress("unused")
+val mapsWindshieldHudQuickSheetSuitePatch = patch(
+    name = "Windshield HUD Mirror Projection & Quick Cockpit Sheet",
+    description = "[2 Features] • Pure-#000000 OLED Horizontally Mirrored Windshield Projection HUD (EMA-Smoothed Speed, Speed-Limit Color Shift, Compass, Road Grade %, Radar & 4 Night-Vision Palettes) • Floating X0R Pill Long-Press 1-Tap Quick Cockpit Action Sheet",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_MAPS)
+    category(CATEGORY_DISPLAY)
+    dependsOn(mapsAuroraHubSuitePatch)
+    extendWith(EXTENSION_FILE)
+
+    execute {
+        ensureMapsLifecycleHooked()
+        markMapsPatched("windshieldHudPatched")
+    }
+}
+
+@Suppress("unused")
+val mapsGForceLeanSprintImpactSuitePatch = patch(
+    name = "G-Force Friction Circle, Lean-Angle, Sprint & Impact Guard",
+    description = "[4 Features] • Live Hardware Accelerometer G-Force Vector & Custom Canvas Friction Circle • Motorbike/Car Lean-Angle Meter with 1-Tap Mount Zero Calibration • Driving Smoothness Eco-Score (0–100) & GPS 0–60/0–100 km/h Sprint Stopwatch • >= 2.8g Severe Impact Auto-SOS 15s Countdown Guard",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_MAPS)
+    category(CATEGORY_COCKPIT)
+    dependsOn(mapsAuroraHubSuitePatch)
+    extendWith(EXTENSION_FILE)
+
+    execute {
+        ensureMapsLifecycleHooked()
+        markMapsPatched("gForceTelemetryPatched")
+    }
+}
+
+@Suppress("unused")
+val mapsRouteOptimizerGeoAlarmSuitePatch = patch(
+    name = "Offline Multi-Stop Route Optimizer (TSP 2-Opt) & Arrival Alarm",
+    description = "[2 Features] • 100% Offline Multi-Stop Route Optimizer (Nearest-Neighbor + 2-Opt Solver up to 25 Stops, Open Path or Round-Trip Loop, Distance Saved Metrics, Multi-Leg Maps Launcher & GPX 1.1 Export) • Offline Proximity Geo-Fence & Commuter Arrival Wake-Up Alarm (Up to 10 Zones, PCM Siren, Vibration & TTS Voice Callout)",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_MAPS)
+    category(CATEGORY_COCKPIT)
+    dependsOn(mapsAuroraHubSuitePatch)
+    extendWith(EXTENSION_FILE)
+
+    execute {
+        ensureMapsLifecycleHooked()
+        markMapsPatched("routeOptimizerAlarmPatched")
+    }
+}
+
+@Suppress("unused")
+val mapsGnssSkyplotTunnelDrSuitePatch = patch(
+    name = "GNSS Satellite Skyplot Radar, Anti-Spoof & Tunnel Dead-Reckoning",
+    description = "[3 Features] • Multi-Constellation GNSS Live Monitor (GPS/GLONASS/Galileo/BeiDou/QZSS/NavIC + Dual-Freq L5/E5a Detection) & Vector Polar Skyplot Radar • Anti-Spoofing & Jamming Anomaly Heuristic Detector • Tunnel Dead-Reckoning Distance & Position Predictor During GPS Dropouts",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_MAPS)
+    category(CATEGORY_COCKPIT)
+    dependsOn(mapsAuroraHubSuitePatch)
+    extendWith(EXTENSION_FILE)
+
+    execute {
+        ensureMapsLifecycleHooked()
+        markMapsPatched("gnssSkyplotPatched")
+    }
+}
