@@ -1,3 +1,10 @@
+## [1.105.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.104.0...v1.105.0) (2026-12-11)
+
+### ✨ New Features
+
+* fix Photos MicroG MDD (0 MB), Zalo [#75](https://github.com/k4z3x0r/kazexor-patches/issues/75)/[#77](https://github.com/k4z3x0r/kazexor-patches/issues/77)/[#78](https://github.com/k4z3x0r/kazexor-patches/issues/78) & recalled vault, Locket gallery upload, and clean-room Maps ([6e502c2](https://github.com/k4z3x0r/kazexor-patches/commit/6e502c2f1a997bbed33a97a76725134fcc32253a)), closes [#66](https://github.com/k4z3x0r/kazexor-patches/issues/66)
+* **maps:** add 5 original clean-room Apex engines and expand to 23 Flagship Suites ([411fc47](https://github.com/k4z3x0r/kazexor-patches/commit/411fc4739d457200e7c38da2e024aee25638bb8b))
+
 ## [1.105.0-dev.2](https://github.com/k4z3x0r/kazexor-patches/compare/v1.105.0-dev.1...v1.105.0-dev.2) (2026-12-11)
 
 ### ✨ New Features
