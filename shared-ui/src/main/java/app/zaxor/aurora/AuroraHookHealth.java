@@ -134,7 +134,11 @@ public final class AuroraHookHealth {
         List<String> events = recentGuardedEvents();
         if (!events.isEmpty()) {
             sb.append("\u2022 ").append(vi ? "Nhật ký đỡ đạn gần nhất: " : "Latest Shielded Event: ")
-                .append(events.get(events.size() - 1));
+                .append(events.get(events.size() - 1)).append('\n');
+        }
+        String flightAppendix = AuroraCrashFlightRecorder.buildFlightRecorderAppendix(vi);
+        if (!flightAppendix.isEmpty()) {
+            sb.append(flightAppendix);
         }
         return AuroraRedactor.redact(sb.toString().trim());
     }

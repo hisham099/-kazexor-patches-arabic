@@ -231,6 +231,7 @@ public final class PhotosRuntime {
                 }
                 PhotosWindowController.applyToActivity(activity);
                 if (!(activity instanceof PhotosSettingsActivity)) {
+                    PhotosGeoCaptureGuardian.onAppResumed(activity);
                     PhotosAppLock.checkAndPromptIfLocked(activity);
                     if (PENDING_HUB_OPEN.compareAndSet(true, false)) {
                         new Handler(Looper.getMainLooper()).post(() -> {

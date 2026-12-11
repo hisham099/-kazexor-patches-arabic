@@ -330,8 +330,8 @@ public final class AuroraHubChrome {
         }
         col.addView(globalRow, grLp);
 
-        // Action Dock Row 3 (Aurora v5.0 Pro-Grade Command Strip — universal across ALL 4 apps):
-        // 1-Tap Safe Mode • Live Hook Health & CrashGuard • Portable .kxprof Profile Backup
+        // Action Dock Row 3 (Aurora v5.1 Pro-Grade Command Strip — universal across ALL 4 apps):
+        // 1-Tap Scenarios • 1-Tap Safe Mode • Live Hook Health & Flight Recorder • Portable .kxprof
         LinearLayout proStrip = new LinearLayout(activity);
         proStrip.setOrientation(LinearLayout.HORIZONTAL);
         proStrip.setGravity(Gravity.CENTER_VERTICAL);
@@ -341,6 +341,13 @@ public final class AuroraHubChrome {
 
         boolean safeActive = AuroraSafeMode.isEnabled(activity);
         boolean isViLang = "vi".equals(lang);
+        String activePreset = AuroraPresetProfiles.getActivePreset(activity, brand.appName);
+        boolean hasPreset = activePreset != null && !activePreset.isEmpty();
+        String presetLabel = isViLang ? "Kịch bản" : "Presets";
+        TextView presetPill = AuroraComponents.makeChip(activity, p, presetLabel, hasPreset,
+            hasPreset ? p.accent : 0, v ->
+                AuroraPresetProfiles.showScenarioSheet(activity, brand, onThemeChanged));
+
         String safeLabel = safeActive
             ? (isViLang ? "An toàn: BẬT" : "Safe: ON")
             : (isViLang ? "An toàn" : "Safe Mode");
@@ -354,18 +361,43 @@ public final class AuroraHubChrome {
             healthScore >= 90 ? p.success : p.warning, v ->
                 AuroraHookHealth.showHealthDashboardSheet(activity, brand, activeCount, appliedCount));
 
-        String backupLabel = isViLang ? "Hồ sơ .kxprof" : ".kxprof";
+        String backupLabel = isViLang ? ".kxprof" : ".kxprof";
         TextView backupPill = AuroraComponents.makeChip(activity, p, backupLabel, false, 0, v ->
             AuroraProfileBackup.showProfileBackupSheet(activity, brand, onThemeChanged));
 
-        LinearLayout.LayoutParams p1 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        p1.setMarginEnd(AuroraMotion.dp(activity, 6));
-        LinearLayout.LayoutParams p2 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        p2.setMarginEnd(AuroraMotion.dp(activity, 6));
-        LinearLayout.LayoutParams p3 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        proStrip.addView(safePill, p1);
-        proStrip.addView(healthPill, p2);
-        proStrip.addView(backupPill, p3);
+        int pGap = AuroraMotion.dp(activity, 5);
+        if (largeText) {
+            proStrip.setOrientation(LinearLayout.VERTICAL);
+            LinearLayout rA = new LinearLayout(activity);
+            rA.setOrientation(LinearLayout.HORIZONTAL);
+            LinearLayout.LayoutParams a1 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            a1.setMarginEnd(pGap);
+            rA.addView(presetPill, a1);
+            rA.addView(safePill, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            LinearLayout rB = new LinearLayout(activity);
+            rB.setOrientation(LinearLayout.HORIZONTAL);
+            LinearLayout.LayoutParams b1 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            b1.setMarginEnd(pGap);
+            rB.addView(healthPill, b1);
+            rB.addView(backupPill, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            LinearLayout.LayoutParams rbLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            rbLp.topMargin = pGap;
+            proStrip.addView(rA);
+            proStrip.addView(rB, rbLp);
+        } else {
+            LinearLayout.LayoutParams p0 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            p0.setMarginEnd(pGap);
+            LinearLayout.LayoutParams p1 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            p1.setMarginEnd(pGap);
+            LinearLayout.LayoutParams p2 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            p2.setMarginEnd(pGap);
+            LinearLayout.LayoutParams p3 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            proStrip.addView(presetPill, p0);
+            proStrip.addView(safePill, p1);
+            proStrip.addView(healthPill, p2);
+            proStrip.addView(backupPill, p3);
+        }
         col.addView(proStrip, psLp);
 
         hero.addView(col);

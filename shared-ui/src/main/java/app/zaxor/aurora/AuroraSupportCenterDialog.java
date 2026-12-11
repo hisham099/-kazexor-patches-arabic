@@ -155,7 +155,7 @@ public final class AuroraSupportCenterDialog {
             host.removeAllViews();
             View content;
             if (screenMode[0] == 0) {
-                content = buildHubView(activity, liveP, uiLang, supportCtx, dialog,
+                content = buildHubView(activity, brand, liveP, uiLang, supportCtx, dialog,
                     () -> {
                         draft.isFeatureRequest = false;
                         draft.isTranslationIssue = (CATEGORY_KEYS[selectedCatIdx[0]] == AuroraGlobalStrings.K_CAT_TRANSLATION);
@@ -224,7 +224,8 @@ public final class AuroraSupportCenterDialog {
         return dialog;
     }
 
-    private static View buildHubView(Activity activity, AuroraTokens.AuroraPalette p, String uiLang,
+    private static View buildHubView(Activity activity, AuroraTokens.BrandSpec brand,
+            AuroraTokens.AuroraPalette p, String uiLang,
             AuroraDiagnosticReport.SupportContext ctx, Dialog dialog,
             Runnable onReportBug, Runnable onReportCrash, Runnable onRequestFeature,
             Runnable onOpenErrorHistory, Runnable onRefresh) {
@@ -515,6 +516,12 @@ public final class AuroraSupportCenterDialog {
             AuroraI18n.s(uiLang, AuroraGlobalStrings.K_SUPPORT_TROUBLESHOOTING),
             AuroraI18n.s(uiLang, AuroraGlobalStrings.K_SUPPORT_TROUBLESHOOTING_DESC),
             true, gap, v -> showTroubleshootingModal(activity, p, uiLang));
+
+        addActionCard(body, activity, p, AuroraGraphics.Icon.GLOBE, p.accent,
+            isVi ? "Kiểm tra bản KazeXor X0R mới (Thủ công)" : "Check Latest KazeXor X0R Release (Manual)",
+            isVi ? "100% chủ động khi bạn bấm • Không tự kết nối ngầm • Đọc bản phát hành chính thức trên GitHub"
+                : "100% user-initiated • Zero background pings • Checks official GitHub release manifest",
+            true, gap, v -> AuroraUpdateRadar.checkNowAsync(activity, brand, uiLang));
 
         // Safe Recovery Mode toggle card
         LinearLayout recoveryCard = new LinearLayout(activity);

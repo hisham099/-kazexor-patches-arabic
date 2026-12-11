@@ -26,6 +26,8 @@ public final class AuroraProWeaponsTest {
         AuroraSafeMode.resetForTests();
         AuroraHookHealth.resetForTests();
         AuroraProfileBackup.resetForTests();
+        AuroraPresetProfiles.resetForTests();
+        AuroraCrashFlightRecorder.resetForTests();
     }
 
     @Test
@@ -104,5 +106,90 @@ public final class AuroraProWeaponsTest {
         AuroraProfileBackup.ImportResult bad = AuroraProfileBackup.parseProfile(tampered, outAurora, outApp);
         assertFalse(bad.ok);
         assertTrue(bad.error.contains("CRC-32"));
+    }
+
+    @Test
+    public void presetProfilesApplyVisualAndAppHandlerAndUndoCleanly() {
+        final String[] lastScenario = { "" };
+        AuroraPresetProfiles.registerAppHandler("Zalo X0R", (ctx, presetId) -> {
+            lastScenario[0] = presetId;
+            return 4;
+        });
+
+        AuroraConfig cfg = new AuroraConfig();
+        AuroraPresetProfiles.applyAuroraVisualPreset(cfg, AuroraPresetProfiles.PRESET_OLED_SMOOTH);
+        assertEquals(AuroraConfig.SURFACE_AMOLED, cfg.surfaceMode);
+        assertEquals(AuroraConfig.PERF_ULTRA, cfg.perfMode);
+        assertTrue(cfg.highRefreshRate);
+
+        AuroraPresetProfiles.applyAuroraVisualPreset(cfg, AuroraPresetProfiles.PRESET_BATTERY_SAVER);
+        assertEquals(AuroraConfig.PERF_MINIMAL, cfg.perfMode);
+        assertFalse(cfg.highRefreshRate);
+
+        AuroraPresetProfiles.ApplyResult res = AuroraPresetProfiles.applyPreset(
+            null, "Zalo X0R", AuroraPresetProfiles.PRESET_STEALTH);
+        assertTrue(res.ok);
+        assertEquals(4, res.appTogglesUpdated);
+        assertTrue(res.snapshotSaved);
+        assertEquals(AuroraPresetProfiles.PRESET_STEALTH, lastScenario[0]);
+        assertTrue(AuroraPresetProfiles.hasUndoSnapshot(null, "Zalo X0R"));
+
+        AuroraProfileBackup.ImportResult undone = AuroraPresetProfiles.undoLastPreset(null, "Zalo X0R");
+        assertTrue(undone.ok);
+        assertFalse(AuroraPresetProfiles.hasUndoSnapshot(null, "Zalo X0R"));
+    }
+
+    @Test
+    public void crashFlightRecorderDetectsRapidLoopAndIsolatesSuspect() {
+        final String[] disabledId = { "" };
+        AuroraCrashFlightRecorder.registerIsolator("Netflix X0R", (ctx, featureId) -> {
+            disabledId[0] = featureId;
+            return true;
+        });
+
+        AuroraCrashFlightRecorder.recordFeatureToggle("Netflix X0R", "oled_cinema", "OLED Cinema", true);
+        AuroraCrashFlightRecorder.recordFeatureToggle("Netflix X0R", "quote_lab", "Quote Study Lab", true);
+
+        boolean firstLoop = AuroraCrashFlightRecorder.recordFaultEvent(
+            null, "Netflix X0R", "PlayerHook", new IllegalStateException("first fault"), 10_000L);
+        assertFalse(firstLoop);
+        assertFalse(AuroraCrashFlightRecorder.hasSuspectedCulprit(null));
+
+        boolean secondLoop = AuroraCrashFlightRecorder.recordFaultEvent(
+            null, "Netflix X0R", "PlayerHook", new IllegalStateException("second fault"), 15_000L);
+        assertTrue(secondLoop);
+        assertTrue(AuroraCrashFlightRecorder.hasSuspectedCulprit(null));
+        assertEquals("quote_lab", AuroraCrashFlightRecorder.getSuspectedFeatureId(null));
+
+        String appendix = AuroraCrashFlightRecorder.buildFlightRecorderAppendix(false);
+        assertTrue(appendix.contains("quote_lab"));
+
+        assertTrue(AuroraCrashFlightRecorder.isolateSuspectedFeature(null, "Netflix X0R"));
+        assertEquals("quote_lab", disabledId[0]);
+        assertFalse(AuroraCrashFlightRecorder.hasSuspectedCulprit(null));
+    }
+
+    @Test
+    public void updateRadarValidatesHostComparesSemVerAndParsesBundleJson() {
+        assertTrue(AuroraUpdateRadar.isAllowedUpdateUrl(AuroraUpdateRadar.OFFICIAL_BUNDLE_MANIFEST_URL));
+        assertFalse(AuroraUpdateRadar.isAllowedUpdateUrl("http://raw.githubusercontent.com/x/y"));
+        assertFalse(AuroraUpdateRadar.isAllowedUpdateUrl("https://evil.example.com/patches-bundle.json"));
+
+        assertTrue(AuroraUpdateRadar.compareSemVer("1.102.0", "1.101.1") > 0);
+        assertTrue(AuroraUpdateRadar.compareSemVer("v1.102.0", "1.102.0-dev.1") > 0);
+        assertEquals(0, AuroraUpdateRadar.compareSemVer("v1.101.1", "1.101.1"));
+        assertTrue(AuroraUpdateRadar.compareSemVer("1.100.9", "1.101.0") < 0);
+
+        String sample = "{\n"
+            + "  \"created_at\": \"2026-12-11T00:47:42\",\n"
+            + "  \"description\": \"Line1\\nLine2\",\n"
+            + "  \"download_url\": \"https://github.com/k4z3x0r/kazexor-patches/releases/download/v1.102.0/patches-1.102.0.mpp\",\n"
+            + "  \"version\": \"1.102.0\"\n"
+            + "}";
+        AuroraUpdateRadar.BundleReleaseInfo parsed = AuroraUpdateRadar.parseBundleJson(sample);
+        assertTrue(parsed.ok);
+        assertEquals("1.102.0", parsed.version);
+        assertEquals("Line1\nLine2", parsed.description);
+        assertTrue(parsed.downloadUrl.endsWith("patches-1.102.0.mpp"));
     }
 }

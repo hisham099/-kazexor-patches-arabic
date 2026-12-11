@@ -357,9 +357,14 @@ public final class PhotosMotionPhotoEngine {
     }
 
     static Uri saveToPublicMediaStore(Context ctx, byte[] payload, String mime, String fileName, boolean isVideo) {
+        return saveToPublicMediaStore(ctx, payload, mime, fileName, isVideo, 0L);
+    }
+
+    static Uri saveToPublicMediaStore(Context ctx, byte[] payload, String mime, String fileName,
+            boolean isVideo, long dateTakenMs) {
         if (ctx == null || payload == null || payload.length == 0) return null;
         if (Build.VERSION.SDK_INT >= 29) {
-            return Api29MediaWriter.write(ctx, payload, mime, fileName, isVideo);
+            return Api29MediaWriter.write(ctx, payload, mime, fileName, isVideo, dateTakenMs);
         }
         try {
             File dir = new File(
@@ -372,6 +377,20 @@ public final class PhotosMotionPhotoEngine {
             try (FileOutputStream fos = new FileOutputStream(outFile)) {
                 fos.write(payload);
             }
+            if (dateTakenMs > 946684800000L) {
+                try {
+                    outFile.setLastModified(dateTakenMs);
+                } catch (Throwable ignored) {
+                }
+            }
+            try {
+                android.media.MediaScannerConnection.scanFile(
+                        ctx.getApplicationContext() != null ? ctx.getApplicationContext() : ctx,
+                        new String[]{outFile.getAbsolutePath()},
+                        mime != null ? new String[]{mime} : null,
+                        null);
+            } catch (Throwable ignored) {
+            }
             return Uri.fromFile(outFile);
         } catch (Throwable e) {
             PhotosLogger.warn("Legacy media write failed", e);
@@ -379,8 +398,52 @@ public final class PhotosMotionPhotoEngine {
         }
     }
 
+    static Uri saveFileToPublicMediaStore(Context ctx, File srcFile, String mime, String fileName,
+            boolean isVideo, long dateTakenMs) {
+        if (ctx == null || srcFile == null || !srcFile.isFile() || srcFile.length() <= 0L) return null;
+        if (Build.VERSION.SDK_INT >= 29) {
+            return Api29MediaWriter.writeFile(ctx, srcFile, mime, fileName, isVideo, dateTakenMs);
+        }
+        try {
+            File dir = new File(
+                    Environment.getExternalStoragePublicDirectory(
+                            isVideo ? Environment.DIRECTORY_MOVIES : Environment.DIRECTORY_PICTURES),
+                    "PhotosX0R"
+            );
+            if (!dir.exists() && !dir.mkdirs()) return null;
+            File outFile = new File(dir, fileName);
+            try (java.io.FileInputStream fis = new java.io.FileInputStream(srcFile);
+                 FileOutputStream fos = new FileOutputStream(outFile)) {
+                byte[] buf = new byte[65536];
+                int n;
+                while ((n = fis.read(buf)) != -1) {
+                    fos.write(buf, 0, n);
+                }
+            }
+            if (dateTakenMs > 946684800000L) {
+                try {
+                    outFile.setLastModified(dateTakenMs);
+                } catch (Throwable ignored) {
+                }
+            }
+            try {
+                android.media.MediaScannerConnection.scanFile(
+                        ctx.getApplicationContext() != null ? ctx.getApplicationContext() : ctx,
+                        new String[]{outFile.getAbsolutePath()},
+                        mime != null ? new String[]{mime} : null,
+                        null);
+            } catch (Throwable ignored) {
+            }
+            return Uri.fromFile(outFile);
+        } catch (Throwable e) {
+            PhotosLogger.warn("Legacy file media write failed", e);
+            return null;
+        }
+    }
+
     private static final class Api29MediaWriter {
-        static Uri write(Context ctx, byte[] payload, String mime, String fileName, boolean isVideo) {
+        static Uri write(Context ctx, byte[] payload, String mime, String fileName,
+                boolean isVideo, long dateTakenMs) {
             ContentResolver cr = ctx.getContentResolver();
             if (cr == null) return null;
             Uri collection = isVideo
@@ -391,6 +454,9 @@ public final class PhotosMotionPhotoEngine {
             cv.put(MediaStore.MediaColumns.MIME_TYPE, mime);
             cv.put(MediaStore.MediaColumns.RELATIVE_PATH,
                     (isVideo ? Environment.DIRECTORY_MOVIES : Environment.DIRECTORY_PICTURES) + "/PhotosX0R");
+            if (dateTakenMs > 946684800000L) {
+                cv.put(MediaStore.MediaColumns.DATE_TAKEN, dateTakenMs);
+            }
             cv.put(MediaStore.MediaColumns.IS_PENDING, 1);
             Uri uri = null;
             try {
@@ -402,10 +468,61 @@ public final class PhotosMotionPhotoEngine {
                 }
                 ContentValues done = new ContentValues();
                 done.put(MediaStore.MediaColumns.IS_PENDING, 0);
+                if (dateTakenMs > 946684800000L) {
+                    done.put(MediaStore.MediaColumns.DATE_TAKEN, dateTakenMs);
+                }
                 cr.update(uri, done, null, null);
                 return uri;
             } catch (Throwable e) {
                 PhotosLogger.warn("API 29 MediaStore write failed", e);
+                if (uri != null) {
+                    try {
+                        cr.delete(uri, null, null);
+                    } catch (Throwable ignored) {
+                    }
+                }
+                return null;
+            }
+        }
+
+        static Uri writeFile(Context ctx, File srcFile, String mime, String fileName,
+                boolean isVideo, long dateTakenMs) {
+            ContentResolver cr = ctx.getContentResolver();
+            if (cr == null) return null;
+            Uri collection = isVideo
+                    ? MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+                    : MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);
+            ContentValues cv = new ContentValues();
+            cv.put(MediaStore.MediaColumns.DISPLAY_NAME, fileName);
+            cv.put(MediaStore.MediaColumns.MIME_TYPE, mime);
+            cv.put(MediaStore.MediaColumns.RELATIVE_PATH,
+                    (isVideo ? Environment.DIRECTORY_MOVIES : Environment.DIRECTORY_PICTURES) + "/PhotosX0R");
+            if (dateTakenMs > 946684800000L) {
+                cv.put(MediaStore.MediaColumns.DATE_TAKEN, dateTakenMs);
+            }
+            cv.put(MediaStore.MediaColumns.IS_PENDING, 1);
+            Uri uri = null;
+            try {
+                uri = cr.insert(collection, cv);
+                if (uri == null) return null;
+                try (java.io.FileInputStream fis = new java.io.FileInputStream(srcFile);
+                     OutputStream os = cr.openOutputStream(uri)) {
+                    if (os == null) return null;
+                    byte[] buf = new byte[128 * 1024];
+                    int n;
+                    while ((n = fis.read(buf)) != -1) {
+                        os.write(buf, 0, n);
+                    }
+                }
+                ContentValues done = new ContentValues();
+                done.put(MediaStore.MediaColumns.IS_PENDING, 0);
+                if (dateTakenMs > 946684800000L) {
+                    done.put(MediaStore.MediaColumns.DATE_TAKEN, dateTakenMs);
+                }
+                cr.update(uri, done, null, null);
+                return uri;
+            } catch (Throwable e) {
+                PhotosLogger.warn("API 29 MediaStore file write failed", e);
                 if (uri != null) {
                     try {
                         cr.delete(uri, null, null);

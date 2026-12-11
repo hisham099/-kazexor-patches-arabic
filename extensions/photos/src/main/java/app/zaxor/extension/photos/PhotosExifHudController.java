@@ -227,6 +227,8 @@ public final class PhotosExifHudController {
 
             final PhotosExifScrubber.CameraMetadata meta =
                     jpegBytes != null ? PhotosExifScrubber.extractCameraMetadata(jpegBytes) : null;
+            final PhotosUniversalMetadataEngine.ExtractedMetadata geoMeta =
+                    jpegBytes != null ? PhotosUniversalMetadataEngine.extractMetadata(jpegBytes) : null;
             final PhotosMotionPhotoEngine.MotionAnalysis motion =
                     jpegBytes != null ? PhotosMotionPhotoEngine.analyze(jpegBytes) : null;
             final HistogramStats hist =
@@ -235,7 +237,7 @@ public final class PhotosExifHudController {
             final Uri finalUri = targetUri;
             final String finalErr = err;
 
-            activity.runOnUiThread(() -> showHudDialog(activity, finalName, finalUri, meta, motion, hist, finalErr));
+            activity.runOnUiThread(() -> showHudDialog(activity, finalName, finalUri, meta, geoMeta, motion, hist, finalErr));
         }, "PhotosX0R-ExifHud");
         worker.setDaemon(true);
         worker.start();
@@ -246,6 +248,7 @@ public final class PhotosExifHudController {
             String displayName,
             Uri sourceUri,
             PhotosExifScrubber.CameraMetadata meta,
+            PhotosUniversalMetadataEngine.ExtractedMetadata geoMeta,
             PhotosMotionPhotoEngine.MotionAnalysis motion,
             HistogramStats hist,
             String errorMsg
@@ -255,6 +258,13 @@ public final class PhotosExifHudController {
         String msg;
         if (meta != null && meta.validJpeg) {
             msg = formatCameraHudDetails(displayName, meta, motion, vi);
+            if (geoMeta != null && geoMeta.hasGps) {
+                msg += String.format(Locale.US,
+                        vi ? "\n📍 Tọa độ lưu Cloud: %.5f, %.5f%s"
+                                : "\n📍 Cloud GPS Coords: %.5f, %.5f%s",
+                        geoMeta.latitude, geoMeta.longitude,
+                        !geoMeta.placeLabel.isEmpty() ? (" (" + geoMeta.placeLabel + ")") : "");
+            }
             if (hist != null && hist.pixelCount > 0) {
                 msg += String.format(Locale.US,
                         vi ? "\nCháy sáng (Highlight >=250): %.1f%%  ·  Bệt tối (<=5): %.1f%%"
@@ -317,14 +327,18 @@ public final class PhotosExifHudController {
             String infoText
     ) {
         String[] ops = {
-                PhotosI18n.t("1. Privacy Mosaic, Blackout & CCCD Watermark", "1. Che mờ Mosaic / Tô đen / Đóng dấu CCCD"),
-                PhotosI18n.t("2. Scan QR / VietQR & 6-Color Palette (#HEX)", "2. Quét mã QR / VietQR & Trích bảng 6 màu #HEX"),
-                PhotosI18n.t("3. Quick Crop (1:1 / 4:5 / 16:9), Rotate & Flip", "3. Cắt khung nhanh, xoay 90° & lật gương"),
-                PhotosI18n.t("4. Attach Offline #Tags & Notes (JSON + JPEG COM)", "4. Gắn thẻ #Tag & Ghi chú ngoại tuyến"),
-                PhotosI18n.t("5. Motion Photo MP4 / Ultra HDR Lab", "5. Tách Motion Photo MP4 / Ultra HDR"),
-                PhotosI18n.t("6. Render EXIF Camera Frame (Leica / AMOLED)", "6. Đóng khung thông số máy ảnh (Leica / AMOLED)"),
-                PhotosI18n.t("7. Encrypt & Lock into AES-256 Vault (.kxv)", "7. Mã hóa & cất vào két AES-256 (.kxv)"),
-                PhotosI18n.t("8. Copy Full EXIF & Histogram Report", "8. Sao chép toàn bộ EXIF & biểu đồ")
+                PhotosI18n.t("1. Stamp Live Capture Location & Address (Cloud Ready)", "1. Gắn vị trí chụp & địa chỉ hiện tại (Lên Google Photos)"),
+                PhotosI18n.t("2. Quick Move Folder In-Place (CongViec / HoaDon / DuLich…)", "2. Chuyển thư mục nhanh trực tiếp (CongViec / HoaDon…)"),
+                PhotosI18n.t("3. DQT Quality % & ELA Forensic Edit Detector", "3. Soi pháp y DQT % & Bản đồ nhiệt ELA chỉnh sửa"),
+                PhotosI18n.t("4. Apply 8 Offline Film Color-Grade Presets (Keeps GPS)", "4. Chỉnh màu phim ngoại tuyến (8 Preset · Giữ GPS)"),
+                PhotosI18n.t("5. Privacy Mosaic, Blackout & CCCD Watermark", "5. Che mờ Mosaic / Tô đen / Đóng dấu CCCD"),
+                PhotosI18n.t("6. Scan QR / VietQR & 6-Color Palette (#HEX)", "6. Quét mã QR / VietQR & Trích bảng 6 màu #HEX"),
+                PhotosI18n.t("7. Quick Crop (1:1 / 4:5 / 16:9), Rotate & Flip", "7. Cắt khung nhanh, xoay 90° & lật gương"),
+                PhotosI18n.t("8. Attach Offline #Tags & Notes (JSON + JPEG COM)", "8. Gắn thẻ #Tag & Ghi chú ngoại tuyến"),
+                PhotosI18n.t("9. Motion Photo MP4 / Ultra HDR Lab", "9. Tách Motion Photo MP4 / Ultra HDR"),
+                PhotosI18n.t("10. Render EXIF Camera Frame (Leica / AMOLED)", "10. Đóng khung thông số máy ảnh (Leica / AMOLED)"),
+                PhotosI18n.t("11. Encrypt & Lock into AES-256 Vault (.kxv)", "11. Mã hóa & cất vào két AES-256 (.kxv)"),
+                PhotosI18n.t("12. Copy Full EXIF & Histogram Report", "12. Sao chép toàn bộ EXIF & biểu đồ")
         };
         PhotosAuroraModal.showActions(activity,
                 PhotosI18n.t("Viewer Quick-Action Bridge", "Cầu nối Studio trực tiếp"),
@@ -332,22 +346,30 @@ public final class PhotosExifHudController {
                 ops, which -> {
                     PhotosHooks.recordHit("exif_hud_quick_bridge");
                     if (which == 0) {
-                        PhotosPrivacyStudioEngine.launchEditorForUri(activity, sourceUri, false);
+                        PhotosGeoCaptureGuardian.stampSingleUriWithLiveOrPinnedAsync(activity, sourceUri);
                     } else if (which == 1) {
-                        PhotosQrAndPaletteEngine.inspectUriForQrAndPaletteAsync(activity, sourceUri, displayName);
+                        PhotosViewerMoverAndWatchdogEngine.openQuickFolderMover(activity, sourceUri, displayName);
                     } else if (which == 2) {
-                        PhotosQuickEditStudioEngine.openEditorForUriAsync(activity, sourceUri);
+                        PhotosReceiptAndForensicEngine.runForensicAuditForUriAsync(activity, sourceUri, displayName);
                     } else if (which == 3) {
+                        PhotosCreativeCollageAndMergerEngine.openFilmColorGradePicker(activity, sourceUri);
+                    } else if (which == 4) {
+                        PhotosPrivacyStudioEngine.launchEditorForUri(activity, sourceUri, false);
+                    } else if (which == 5) {
+                        PhotosQrAndPaletteEngine.inspectUriForQrAndPaletteAsync(activity, sourceUri, displayName);
+                    } else if (which == 6) {
+                        PhotosQuickEditStudioEngine.openEditorForUriAsync(activity, sourceUri);
+                    } else if (which == 7) {
                         PhotosTagsAndNotesEngine.promptTagMedia(activity,
                                 displayName != null && !displayName.isEmpty() ? displayName : "photo.jpg",
                                 sourceUri);
-                    } else if (which == 4) {
+                    } else if (which == 8) {
                         PhotosMotionPhotoEngine.inspectAndShowActionsForUri(activity, sourceUri, displayName);
-                    } else if (which == 5) {
+                    } else if (which == 9) {
                         PhotosTimestampAndFrameEngine.generateExifFrameFromUri(activity, sourceUri, PhotosTimestampAndFrameEngine.STYLE_AMOLED_BLACK);
-                    } else if (which == 6) {
+                    } else if (which == 10) {
                         PhotosLocalVaultEngine.encryptUriIntoLocalVault(activity, sourceUri, displayName, "image/jpeg");
-                    } else if (which == 7) {
+                    } else if (which == 11) {
                         PhotosRuntime.copySensitiveToClipboard(activity, "Photos X0R EXIF", infoText);
                         Toast.makeText(activity, PhotosI18n.t("EXIF info copied", "Đã sao chép thông số EXIF"),
                                 Toast.LENGTH_SHORT).show();

@@ -324,14 +324,14 @@ public final class AuroraProfileBackup {
             actions, vi ? "Đóng" : "Close", null);
     }
 
-    private static String exportCurrentForApp(Context ctx, String appKey) {
+    static String exportCurrentForApp(Context ctx, String appKey) {
         AuroraConfig cfg = AuroraConfig.load(ctx);
         AppProfileAdapter adapter = ADAPTERS.get(appKey);
         Map<String, Object> appPrefs = adapter != null ? adapter.exportNonSensitivePrefs(ctx) : null;
         return exportProfile(appKey, cfg, appPrefs);
     }
 
-    private static ImportResult importIntoApp(Context ctx, String appKey, String raw) {
+    static ImportResult importIntoApp(Context ctx, String appKey, String raw) {
         Map<String, Object> auroraMap = new LinkedHashMap<>();
         Map<String, Object> appMap = new LinkedHashMap<>();
         ImportResult parsed = parseProfile(raw, auroraMap, appMap);

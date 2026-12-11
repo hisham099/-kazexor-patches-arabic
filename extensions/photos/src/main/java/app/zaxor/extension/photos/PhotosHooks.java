@@ -665,6 +665,14 @@ public final class PhotosHooks {
                 || c == ')' || c == ']' || c == '}' || c == '>' || c == '"' || c == '\'';
     }
 
+    public static Uri prepareGeoStampedUploadUri(Context ctx, Uri uploadUri) {
+        try {
+            return PhotosGeoCaptureGuardian.prepareGeoStampedUploadUri(ctx, uploadUri);
+        } catch (Throwable ignored) {
+            return uploadUri;
+        }
+    }
+
     public static String sanitizeSingleUrl(String url) {
         if (url == null || url.isEmpty()) return "";
         int qIdx = url.indexOf('?');

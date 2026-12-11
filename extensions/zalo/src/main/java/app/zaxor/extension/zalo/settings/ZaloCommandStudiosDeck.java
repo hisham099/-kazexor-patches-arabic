@@ -40,7 +40,10 @@ import app.zaxor.extension.zalo.chat.GhostMode;
 import app.zaxor.extension.zalo.chat.MessageBookmarks;
 import app.zaxor.extension.zalo.chat.ZaloBillSplitterStudio;
 import app.zaxor.extension.zalo.chat.ZaloCalendarMeetingExtractor;
+import app.zaxor.extension.zalo.chat.ZaloLinkInspectorStudio;
+import app.zaxor.extension.zalo.chat.ZaloQuickTallyAndDigestStudio;
 import app.zaxor.extension.zalo.chat.ZaloVietQrStudio;
+import app.zaxor.extension.zalo.media.ZaloPdfDocumentStudio;
 import app.zaxor.extension.zalo.media.ZaloPrivacyMosaicStudio;
 import app.zaxor.extension.zalo.media.ZaloSmartCacheSweeper;
 import app.zaxor.extension.zalo.messages.NotificationHistoryPage;
@@ -303,6 +306,20 @@ final class ZaloCommandStudiosDeck {
                 vi ? "Bóc giờ/Meet/Zoom vào Lịch" : "Zero-perm Calendar insert",
                 "blue", "WORK", false, AuroraGraphics.Icon.CLOCK,
                 () -> ZaloCalendarMeetingExtractor.openStudio(activity, darkMode)));
+            out.add(new StudioTile("pdf_binder",
+                vi ? "Gộp Ảnh Thành PDF A4" : "Watermarked A4 PDF Binder",
+                vi ? "Hóa đơn/CCCD • Dấu chìm" : "Receipts/ID • Scan + Stamp",
+                "violet", "WORK", true, AuroraGraphics.Icon.EXPORT,
+                () -> ZaloPdfDocumentStudio.openStudio(activity, darkMode)));
+        }
+
+        // Anti-Scam Link Redirect Sandbox & Tracking Stripper
+        if ((f3 & ZaxorSettingsPage.FEATURE3_PHISHING_LINK_GUARD) != 0) {
+            out.add(new StudioTile("link_sandbox",
+                vi ? "Soi Link Chống Lừa Đảo" : "Link Redirect Sandbox",
+                vi ? "HEAD-only • Gỡ tracking" : "SSRF-safe • Strip trackers",
+                "emerald", "SECURITY", true, AuroraGraphics.Icon.LINK,
+                () -> ZaloLinkInspectorStudio.openStudio(activity, darkMode)));
         }
 
         // Schedule-Linked Context-Aware Auto-Reply Profiles
@@ -362,6 +379,11 @@ final class ZaloCommandStudiosDeck {
 
         // Additional Work & CRM Studios
         if ((f2 & ZaxorSettingsPage.FEATURE2_CONTACT_NOTES) != 0) {
+            out.add(new StudioTile("group_digest",
+                vi ? "Tóm Tắt Nhóm & Cộng Tiền" : "Group Digest & Money Tally",
+                vi ? "150k/1tr5 • Link • Việc gấp" : "VN currency sum • Actions",
+                "emerald", "WORK", true, AuroraGraphics.Icon.BOLT,
+                () -> ZaloQuickTallyAndDigestStudio.openStudio(activity, darkMode)));
             int n = ContactNotes.loadAll(activity).size();
             out.add(new StudioTile("notes",
                 vi ? "S\u1ed5 ghi ch\u00fa li\u00ean h\u1ec7" : "Contact Notes Vault",

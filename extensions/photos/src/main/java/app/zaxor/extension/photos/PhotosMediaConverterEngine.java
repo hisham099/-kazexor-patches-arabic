@@ -170,7 +170,9 @@ public final class PhotosMediaConverterEngine {
                 PhotosI18n.t("5. Video \u2192 Animated GIF89a (Pure-Java LZW Loop)",
                         "5. Xuất Video sang Ảnh Động GIF89a (Nén LZW thuần Java)"),
                 PhotosI18n.t("6. Video Storyboard Contact Sheet (3\u00d73 / 4\u00d74 Grid)",
-                        "6. Tạo bảng lưới khung hình Video (Lưới 3\u00d73 / 4\u00d74 kèm giây)")
+                        "6. Tạo bảng lưới khung hình Video (Lưới 3\u00d73 / 4\u00d74 kèm giây)"),
+                PhotosI18n.t("7. Hardware Target-MB Video Compressor (<15/25/50 MB + Keep GPS)",
+                        "7. Nén Video Phần Cứng Mục Tiêu (<15/25/50 MB + Giữ Nguyên GPS)")
         };
         PhotosAuroraModal.showActions(activity,
                 PhotosI18n.t("Media Converter, GIF & 4K Frame Studio", "Đổi định dạng, GIF & Bắt khung 4K"),
@@ -190,6 +192,8 @@ public final class PhotosMediaConverterEngine {
                         host.launchSafPickGifVideo();
                     } else if (which == 5) {
                         host.launchSafPickContactSheetVideo();
+                    } else if (which == 6) {
+                        host.launchSafPickCompressVideo();
                     }
                 });
     }
@@ -395,9 +399,21 @@ public final class PhotosMediaConverterEngine {
                 }
                 if (frame == null) return;
                 byte[] clean = PhotosPrivacyStudioEngine.compressAndScrubCleanJpeg(frame, 96);
+                long dateTakenMs = 0L;
+                if (clean != null && PhotosSettings.isGeoPreserveOnExportEnabled()) {
+                    PhotosUniversalMetadataEngine.CaptureGeoMetadata geo =
+                            PhotosGeoCaptureGuardian.extractOrResolveVideoCaptureMeta(appCtx, videoUri);
+                    if (geo != null && geo.hasValidGps()) {
+                        byte[] withGeo = PhotosUniversalMetadataEngine.injectJpegMetadataLossless(clean, geo);
+                        if (withGeo != null) {
+                            clean = withGeo;
+                            dateTakenMs = geo.captureEpochMs;
+                        }
+                    }
+                }
                 String name = "PhotosX0R_Frame_" + timestampMs + "ms_" + System.currentTimeMillis() + ".jpg";
                 Uri saved = clean != null
-                        ? PhotosMotionPhotoEngine.saveToPublicMediaStore(appCtx, clean, "image/jpeg", name, false)
+                        ? PhotosMotionPhotoEngine.saveToPublicMediaStore(appCtx, clean, "image/jpeg", name, false, dateTakenMs)
                         : null;
                 PhotosHooks.recordHit("media_converter_frame_grab");
                 final int fw = frame.getWidth();
@@ -442,21 +458,43 @@ public final class PhotosMediaConverterEngine {
             Uri saved = null;
             long outSize = 0L;
             if (ok && tmpOut.isFile() && tmpOut.length() > 0L) {
-                outSize = tmpOut.length();
-                byte[] bytes = readFileBytesBounded(tmpOut, 128 * 1024 * 1024);
-                if (bytes != null) {
-                    if (trackMode == TRACKS_AUDIO_ONLY) {
+                if (trackMode == TRACKS_AUDIO_ONLY) {
+                    outSize = tmpOut.length();
+                    byte[] bytes = readFileBytesBounded(tmpOut, 128 * 1024 * 1024);
+                    if (bytes != null) {
                         String outName = "PhotosX0R_Audio_" + System.currentTimeMillis() + ".m4a";
                         saved = PhotosDocumentPdfEngine.saveDocumentToDownloads(appCtx, bytes, "audio/mp4", outName);
                         PhotosHooks.recordHit("media_converter_audio_extract");
-                    } else {
-                        String prefix = (trackMode == TRACKS_VIDEO_ONLY) ? "PhotosX0R_Muted_" : "PhotosX0R_Trim_";
-                        String outName = prefix + System.currentTimeMillis() + ".mp4";
-                        saved = PhotosMotionPhotoEngine.saveToPublicMediaStore(appCtx, bytes, "video/mp4", outName, true);
-                        PhotosHooks.recordHit(trackMode == TRACKS_VIDEO_ONLY
-                                ? "media_converter_video_mute"
-                                : "media_converter_video_trim");
                     }
+                } else {
+                    File finalVideo = tmpOut;
+                    File tmpGeo = null;
+                    long dateTakenMs = 0L;
+                    if (PhotosSettings.isGeoPreserveOnExportEnabled()) {
+                        PhotosUniversalMetadataEngine.CaptureGeoMetadata geo =
+                                PhotosGeoCaptureGuardian.extractOrResolveVideoCaptureMeta(appCtx, videoUri);
+                        if (geo != null && geo.hasValidGps()) {
+                            tmpGeo = new File(appCtx.getCacheDir(), "photos_x0r_remux_geo_" + System.currentTimeMillis() + ".mp4");
+                            if (PhotosUniversalMetadataEngine.injectMp4MetadataFileLossless(tmpOut, tmpGeo, geo)) {
+                                finalVideo = tmpGeo;
+                                dateTakenMs = geo.captureEpochMs;
+                            }
+                        }
+                    }
+                    outSize = finalVideo.length();
+                    String prefix = (trackMode == TRACKS_VIDEO_ONLY) ? "PhotosX0R_Muted_" : "PhotosX0R_Trim_";
+                    String outName = prefix + System.currentTimeMillis() + ".mp4";
+                    saved = PhotosMotionPhotoEngine.saveFileToPublicMediaStore(
+                            appCtx, finalVideo, "video/mp4", outName, true, dateTakenMs);
+                    if (tmpGeo != null) {
+                        try {
+                            tmpGeo.delete();
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                    PhotosHooks.recordHit(trackMode == TRACKS_VIDEO_ONLY
+                            ? "media_converter_video_mute"
+                            : "media_converter_video_trim");
                 }
             }
             try {

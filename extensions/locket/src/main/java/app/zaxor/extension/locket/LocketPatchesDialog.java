@@ -836,6 +836,28 @@ final class LocketPatchesDialog extends Dialog {
                             () -> LocketPatchesSettings.isApplied(LocketPatchFeature.LOCKET_WRAPPED_STATS)
                                     && LocketPatchesSettings.isActive(LocketPatchFeature.LOCKET_WRAPPED_STATS)
                     );
+                    TextView posterSub = ui.addActionRow(
+                            card,
+                            "ic_sparkle",
+                            LocketTheme.COLOR_GOLD,
+                            LocketTheme.COLOR_GOLD_TINT,
+                            LocketI18n.tr("🎞️ Tạo Poster Lưới Polaroid & Cuộn Phim 35mm", "🎞️ Monthly & Bestie Collage Poster Maker"),
+                            LocketI18n.tr(
+                                    "Ghép 2–9 ảnh Locket thành Lưới 3×3 Polaroid, Story 9:16 hoặc Cuộn Phim 35mm HD offline",
+                                    "Arrange 2–9 saved moments into 3×3 Polaroid Grid, 9:16 Story, or 35mm Film Strip offline"
+                            ),
+                            LocketTheme.COLOR_WHITE,
+                            () -> LocketCollagePosterStudio.openPosterStudio(hostActivity)
+                    );
+                    View posterRow = (View) posterSub.getParent().getParent();
+                    registerSearchEntry(
+                            posterRow,
+                            null,
+                            LocketI18n.sectionHeader(section) + " " + featTitle + " collage poster polaroid 35mm film strip bestie monthly grid",
+                            "",
+                            () -> LocketPatchesSettings.isApplied(LocketPatchFeature.LOCKET_WRAPPED_STATS)
+                                    && LocketPatchesSettings.isActive(LocketPatchFeature.LOCKET_WRAPPED_STATS)
+                    );
                 }
                 if (feature == LocketPatchFeature.CUSTOM_LUT_3D_STUDIO) {
                     LocketLutEngine.init(hostActivity);
@@ -1295,6 +1317,51 @@ final class LocketPatchesDialog extends Dialog {
                             ctRow,
                             null,
                             LocketI18n.sectionHeader(section) + " " + featTitle + " color tone temp contrast saturation fade live lut viewfinder studio",
+                            "",
+                            () -> LocketPatchesSettings.isApplied(LocketPatchFeature.PRO_COLOR_TONE_STUDIO)
+                                    && LocketPatchesSettings.isActive(LocketPatchFeature.PRO_COLOR_TONE_STUDIO)
+                    );
+                    TextView recipeSub = ui.addActionRow(
+                            card,
+                            "ic_sparkle",
+                            LocketTheme.COLOR_GOLD,
+                            LocketTheme.COLOR_GOLD_TINT,
+                            LocketI18n.tr("📷 Sổ Công Thức Màu Film (.kxfilm)", "📷 Film Recipe Book (.kxfilm Codes)"),
+                            LocketI18n.tr(
+                                    "8 công thức huyền thoại (Portra 400, Classic Chrome, CineStill 800T...) + chia sẻ mã .kxfilm",
+                                    "8 curated analog recipes (Portra 400, Classic Chrome, CineStill 800T...) + .kxfilm share codes"
+                            ),
+                            LocketTheme.COLOR_WHITE,
+                            () -> LocketFilmRecipeBook.openRecipeBook(hostActivity, () ->
+                                    updateFeatureOptionRowStates(LocketPatchFeature.PRO_COLOR_TONE_STUDIO))
+                    );
+                    View recipeRow = (View) recipeSub.getParent().getParent();
+                    registerSearchEntry(
+                            recipeRow,
+                            null,
+                            LocketI18n.sectionHeader(section) + " " + featTitle + " film recipe book portra classic chrome cinestill kxfilm preset",
+                            "",
+                            () -> LocketPatchesSettings.isApplied(LocketPatchFeature.PRO_COLOR_TONE_STUDIO)
+                                    && LocketPatchesSettings.isActive(LocketPatchFeature.PRO_COLOR_TONE_STUDIO)
+                    );
+                    TextView sharpSub = ui.addActionRow(
+                            card,
+                            "ic_sparkle",
+                            LocketTheme.COLOR_GOLD,
+                            LocketTheme.COLOR_GOLD_TINT,
+                            LocketI18n.tr("🎯 Chấm Độ Nét Tìm Tấm Đẹp Nhất", "🎯 Smart Best-Shot Sharpness Ranker"),
+                            LocketI18n.tr(
+                                    "So sánh 2–8 ảnh chụp liên tiếp bằng Laplacian tìm tấm nét nhất ít rung nhòe",
+                                    "Compare 2–8 recent shots via offline Laplacian variance to pick the sharpest frame"
+                            ),
+                            LocketTheme.COLOR_WHITE,
+                            () -> LocketSharpBurstEngine.openBestShotRanker(hostActivity)
+                    );
+                    View sharpRow = (View) sharpSub.getParent().getParent();
+                    registerSearchEntry(
+                            sharpRow,
+                            null,
+                            LocketI18n.sectionHeader(section) + " " + featTitle + " best shot sharpness ranker laplacian blur anti-shake",
                             "",
                             () -> LocketPatchesSettings.isApplied(LocketPatchFeature.PRO_COLOR_TONE_STUDIO)
                                     && LocketPatchesSettings.isActive(LocketPatchFeature.PRO_COLOR_TONE_STUDIO)
@@ -2243,6 +2310,66 @@ final class LocketPatchesDialog extends Dialog {
                 (ctx, safe) -> LocketPatchesSettings.setPaused(ctx, safe));
         app.zaxor.aurora.AuroraProfileBackup.registerAppAdapter(brand.appName,
                 app.zaxor.aurora.AuroraProfileBackup.sharedPrefsAdapter("locket_patches_prefs"));
+        app.zaxor.aurora.AuroraPresetProfiles.registerAppHandler(brand.appName, (ctx, presetId) -> {
+            int changed = 0;
+            if (app.zaxor.aurora.AuroraPresetProfiles.PRESET_STEALTH.equals(presetId)) {
+                LocketPatchFeature[] fs = {
+                        LocketPatchFeature.GHOST_MODE,
+                        LocketPatchFeature.CHAT_GHOST_MODE,
+                        LocketPatchFeature.PRIVACY_EXIF_SCRUBBER,
+                        LocketPatchFeature.RECENTS_PRIVACY_SHIELD
+                };
+                for (LocketPatchFeature f : fs) {
+                    if (LocketPatchesSettings.isApplied(f)) {
+                        LocketPatchesSettings.setEnabled(ctx, f, true);
+                        changed++;
+                    }
+                }
+            } else if (app.zaxor.aurora.AuroraPresetProfiles.PRESET_OLED_SMOOTH.equals(presetId)) {
+                LocketPatchFeature[] fs = {
+                        LocketPatchFeature.AMOLED_BACKDROP_THEME,
+                        LocketPatchFeature.HIGH_REFRESH_RATE
+                };
+                for (LocketPatchFeature f : fs) {
+                    if (LocketPatchesSettings.isApplied(f)) {
+                        LocketPatchesSettings.setEnabled(ctx, f, true);
+                        changed++;
+                    }
+                }
+            } else if (app.zaxor.aurora.AuroraPresetProfiles.PRESET_WORK_FOCUS.equals(presetId)) {
+                LocketPatchFeature[] fs = {
+                        LocketPatchFeature.REMOVE_ADS,
+                        LocketPatchFeature.HIDE_UPSELLS,
+                        LocketPatchFeature.HIDE_ROLLCALL_BANNERS,
+                        LocketPatchFeature.STREAK_NUDGE_SILENCER
+                };
+                for (LocketPatchFeature f : fs) {
+                    if (LocketPatchesSettings.isApplied(f)) {
+                        LocketPatchesSettings.setEnabled(ctx, f, true);
+                        changed++;
+                    }
+                }
+            } else if (app.zaxor.aurora.AuroraPresetProfiles.PRESET_BATTERY_SAVER.equals(presetId)) {
+                if (LocketPatchesSettings.isApplied(LocketPatchFeature.HIGH_REFRESH_RATE)) {
+                    LocketPatchesSettings.setEnabled(ctx, LocketPatchFeature.HIGH_REFRESH_RATE, false);
+                    changed++;
+                }
+                if (LocketPatchesSettings.isApplied(LocketPatchFeature.AMOLED_BACKDROP_THEME)) {
+                    LocketPatchesSettings.setEnabled(ctx, LocketPatchFeature.AMOLED_BACKDROP_THEME, true);
+                    changed++;
+                }
+            }
+            return changed;
+        });
+        app.zaxor.aurora.AuroraCrashFlightRecorder.registerIsolator(brand.appName, (ctx, featureId) -> {
+            for (LocketPatchFeature f : LocketPatchFeature.values()) {
+                if (f.id.equals(featureId) && LocketPatchesSettings.isApplied(f)) {
+                    LocketPatchesSettings.setEnabled(ctx, f, false);
+                    return true;
+                }
+            }
+            return false;
+        });
         app.zaxor.aurora.AuroraSupportCenterDialog.registerDiagnosticsProvider(
                 brand.appName,
                 new app.zaxor.aurora.AuroraSupportCenterDialog.SupportDiagnosticsProvider() {

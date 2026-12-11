@@ -81,7 +81,7 @@ public final class NetflixSettingsDialog {
         show(activity, null);
     }
 
-    private static AuroraTokens.BrandSpec brandSpec(Context ctx) {
+    static AuroraTokens.BrandSpec brandSpec(Context ctx) {
         boolean vi = NetflixI18n.LANG_VI.equals(NetflixSettings.getLanguage())
                 || (NetflixI18n.LANG_AUTO.equals(NetflixSettings.getLanguage())
                 && Locale.getDefault().getLanguage().startsWith("vi"));
@@ -116,7 +116,7 @@ public final class NetflixSettingsDialog {
         return AuroraTokens.resolve(ctx, true, AuroraConfig.load(ctx), brandSpec(ctx));
     }
 
-    private static boolean isViUi() {
+    static boolean isViUi() {
         String l = NetflixSettings.getLanguage();
         if (NetflixI18n.LANG_VI.equals(l)) return true;
         if (NetflixI18n.LANG_EN.equals(l)) return false;
@@ -179,6 +179,72 @@ public final class NetflixSettingsDialog {
                     (c, safe) -> NetflixSettings.setPaused(safe));
             app.zaxor.aurora.AuroraProfileBackup.registerAppAdapter(brand.appName,
                     app.zaxor.aurora.AuroraProfileBackup.sharedPrefsAdapter(NetflixSettings.PREFS_NAME));
+            app.zaxor.aurora.AuroraPresetProfiles.registerAppHandler(brand.appName, (c, presetId) -> {
+                int changed = 0;
+                if (app.zaxor.aurora.AuroraPresetProfiles.PRESET_STEALTH.equals(presetId)) {
+                    NetflixPatchFeature[] fs = {
+                            NetflixPatchFeature.BLOCK_TELEMETRY,
+                            NetflixPatchFeature.HIDE_DEVICE_IDS,
+                            NetflixPatchFeature.SANITIZE_SHARE_LINKS,
+                            NetflixPatchFeature.BLOCK_PROMO_NOTIFICATIONS
+                    };
+                    for (NetflixPatchFeature f : fs) {
+                        if (NetflixSettings.isApplied(f)) {
+                            NetflixSettings.setFeatureEnabled(f, true);
+                            changed++;
+                        }
+                    }
+                } else if (app.zaxor.aurora.AuroraPresetProfiles.PRESET_OLED_SMOOTH.equals(presetId)) {
+                    NetflixPatchFeature[] fs = {
+                            NetflixPatchFeature.AMOLED_DARK_THEME,
+                            NetflixPatchFeature.APP_REFRESH_RATE,
+                            NetflixPatchFeature.CINEMA_NIGHT_FILTER
+                    };
+                    for (NetflixPatchFeature f : fs) {
+                        if (NetflixSettings.isApplied(f)) {
+                            NetflixSettings.setFeatureEnabled(f, true);
+                            changed++;
+                        }
+                    }
+                } else if (app.zaxor.aurora.AuroraPresetProfiles.PRESET_WORK_FOCUS.equals(presetId)) {
+                    NetflixPatchFeature[] fs = {
+                            NetflixPatchFeature.SKIP_ADS,
+                            NetflixPatchFeature.HIDE_PAUSE_ADS,
+                            NetflixPatchFeature.DECLUTTER_HOME_FEED,
+                            NetflixPatchFeature.MUTE_FEED_TRAILERS,
+                            NetflixPatchFeature.BLOCK_UMA_POPUPS
+                    };
+                    for (NetflixPatchFeature f : fs) {
+                        if (NetflixSettings.isApplied(f)) {
+                            NetflixSettings.setFeatureEnabled(f, true);
+                            changed++;
+                        }
+                    }
+                } else if (app.zaxor.aurora.AuroraPresetProfiles.PRESET_BATTERY_SAVER.equals(presetId)) {
+                    if (NetflixSettings.isApplied(NetflixPatchFeature.DISABLE_AUTOPLAY)) {
+                        NetflixSettings.setFeatureEnabled(NetflixPatchFeature.DISABLE_AUTOPLAY, true);
+                        changed++;
+                    }
+                    if (NetflixSettings.isApplied(NetflixPatchFeature.DISABLE_SMART_DOWNLOADS)) {
+                        NetflixSettings.setFeatureEnabled(NetflixPatchFeature.DISABLE_SMART_DOWNLOADS, true);
+                        changed++;
+                    }
+                    if (NetflixSettings.isApplied(NetflixPatchFeature.AMOLED_DARK_THEME)) {
+                        NetflixSettings.setFeatureEnabled(NetflixPatchFeature.AMOLED_DARK_THEME, true);
+                        changed++;
+                    }
+                }
+                return changed;
+            });
+            app.zaxor.aurora.AuroraCrashFlightRecorder.registerIsolator(brand.appName, (c, featureId) -> {
+                for (NetflixPatchFeature f : NetflixPatchFeature.values()) {
+                    if (f.id.equals(featureId) && NetflixSettings.isApplied(f)) {
+                        NetflixSettings.setFeatureEnabled(f, false);
+                        return true;
+                    }
+                }
+                return false;
+            });
             app.zaxor.aurora.AuroraSupportCenterDialog.registerDiagnosticsProvider(
                     brand.appName,
                     new app.zaxor.aurora.AuroraSupportCenterDialog.SupportDiagnosticsProvider() {
@@ -1507,22 +1573,40 @@ public final class NetflixSettingsDialog {
         title.setTypeface(Typeface.DEFAULT_BOLD);
         card.addView(title);
 
+        NetflixBingeAnalytics.WeeklySummary wk = NetflixBingeAnalytics.loadWeeklySummary(activity);
+        String bedtimeBadge = NetflixBingeAnalytics.formatBedtimeBadge(activity, isViUi());
         TextView stats = new TextView(activity);
         stats.setText(NetflixI18n.t(
-                "Hôm nay: " + todayMin + " phút  •  Tổng: " + totalMin + " phút  •  Skip Intro/Recap: " + skips + "  •  QC đã chặn: " + ads,
-                "Today: " + todayMin + "m  •  Total: " + totalMin + "m  •  Auto-Skips: " + skips + "  •  Ads Skipped: " + ads));
+                "Hôm nay: " + todayMin + " phút  •  7 ngày: " + wk.totalMinutes7d + "p " + wk.sparkline
+                        + "  •  Skip: " + skips + "  •  QC chặn: " + ads
+                        + (bedtimeBadge.isEmpty() ? "" : ("\n" + bedtimeBadge)),
+                "Today: " + todayMin + "m  •  7d: " + wk.totalMinutes7d + "m " + wk.sparkline
+                        + "  •  Skips: " + skips + "  •  Ads: " + ads
+                        + (bedtimeBadge.isEmpty() ? "" : ("\n" + bedtimeBadge))));
         stats.setTextColor(pal.textSecondary);
         stats.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         stats.setPadding(0, dp(activity, 4), 0, 0);
         card.addView(stats);
 
+        int curBed = NetflixBingeAnalytics.getBedtimeMinutes(activity);
         card.addView(makeChipRow(activity, new String[]{
                 NetflixI18n.t("Đặt lại thống kê", "Reset Stats"),
+                curBed < 0 ? NetflixI18n.t("Giờ ngủ: 23:30", "Bedtime: 23:30")
+                        : (curBed == 23 * 60 + 30 ? NetflixI18n.t("Giờ ngủ: 00:30", "Bedtime: 00:30")
+                        : NetflixI18n.t("Tắt nhắc ngủ", "Off Bedtime"))
         }, new Runnable[]{
                 new Runnable() {
                     @Override
                     public void run() {
                         NetflixSettings.resetWatchStats();
+                        rebuild.run();
+                    }
+                },
+                new Runnable() {
+                    @Override
+                    public void run() {
+                        int next = curBed < 0 ? (23 * 60 + 30) : (curBed == 23 * 60 + 30 ? 30 : -1);
+                        NetflixBingeAnalytics.setBedtimeMinutes(activity, next);
                         rebuild.run();
                     }
                 }
@@ -1764,6 +1848,33 @@ public final class NetflixSettingsDialog {
                 }
             });
             row.addView(tcNotesBtn);
+        }
+
+        if (NetflixSettings.isApplied(NetflixPatchFeature.PLAYER_AB_LOOP)) {
+            Button studyBtn = makeChipButton(activity, NetflixI18n.t("Kho câu thoại Anki", "Quote Study Lab")
+                    + " (" + NetflixQuoteStudyLab.loadAll(activity).size() + ")");
+            if (!first) {
+                ((LinearLayout.LayoutParams) studyBtn.getLayoutParams()).leftMargin = dp(activity, 8);
+            }
+            first = false;
+            studyBtn.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    NetflixQuoteStudyLab.openStudyDeck(activity, 0L, false);
+                }
+            });
+            row.addView(studyBtn);
+
+            Button showProfBtn = makeChipButton(activity, NetflixI18n.t("Cấu hình từng phim", "Per-Title Memory")
+                    + " (" + NetflixPerTitleMemory.loadAll(activity).size() + ")");
+            ((LinearLayout.LayoutParams) showProfBtn.getLayoutParams()).leftMargin = dp(activity, 8);
+            showProfBtn.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    NetflixPerTitleMemory.openProfilesSheet(activity, rebuild);
+                }
+            });
+            row.addView(showProfBtn);
         }
 
         if (NetflixSettings.isApplied(NetflixPatchFeature.UNLOCK_CATALOG_LANGUAGES)) {

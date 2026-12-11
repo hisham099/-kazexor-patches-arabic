@@ -2354,6 +2354,70 @@ public final class ZaxorSettingsPage {
                     (ctx, safe) -> ZaxorPrefs.setMasterPaused(ctx, safe));
                 app.zaxor.aurora.AuroraProfileBackup.registerAppAdapter(brand.appName,
                     app.zaxor.aurora.AuroraProfileBackup.sharedPrefsAdapter("zaxor_settings"));
+                app.zaxor.aurora.AuroraPresetProfiles.registerAppHandler(brand.appName, (ctx, presetId) -> {
+                    if (ctx == null) return 0;
+                    android.content.SharedPreferences.Editor ed = ZaxorPrefs.of(ctx).edit();
+                    int changed = 0;
+                    if (app.zaxor.aurora.AuroraPresetProfiles.PRESET_STEALTH.equals(presetId)) {
+                        if ((finalF2 & FEATURE2_ONE_TAP_GHOST_MODE) != 0) {
+                            GhostMode.setEnabled(ctx, true);
+                            changed++;
+                        }
+                        if ((finalF2 & FEATURE2_STRIP_PHOTO_EXIF) != 0) {
+                            ed.putBoolean(ZaxorPrefs.STRIP_PHOTO_EXIF, true);
+                            changed++;
+                        }
+                        if ((finalF1 & FEATURE_HIDE_IN_RECENTS) != 0) {
+                            ed.putBoolean(ZaxorPrefs.HIDE_IN_RECENTS, true);
+                            changed++;
+                        }
+                        if ((finalF3 & FEATURE3_PHISHING_LINK_GUARD) != 0) {
+                            ed.putBoolean(ZaxorPrefs.PHISHING_LINK_GUARD, true);
+                            changed++;
+                        }
+                    } else if (app.zaxor.aurora.AuroraPresetProfiles.PRESET_OLED_SMOOTH.equals(presetId)) {
+                        if ((finalF2 & FEATURE2_FORCE_HIGH_REFRESH_RATE) != 0) {
+                            ed.putInt(ZaxorPrefs.HIGH_REFRESH_RATE_MODE, 1);
+                            changed++;
+                        }
+                        if ((finalF3 & FEATURE3_OLED_NIGHT_DIMMER) != 0) {
+                            ed.putBoolean(ZaxorPrefs.OLED_DIMMER_ENABLED, true);
+                            changed++;
+                        }
+                    } else if (app.zaxor.aurora.AuroraPresetProfiles.PRESET_WORK_FOCUS.equals(presetId)) {
+                        if ((finalF1 & FEATURE_CONFIRM_BEFORE_CALL) != 0) {
+                            ed.putBoolean(ZaxorPrefs.CONFIRM_BEFORE_CALL, true);
+                            changed++;
+                        }
+                        if ((finalF1 & FEATURE_CONFIRM_STICKER_SEND) != 0) {
+                            ed.putBoolean(ZaxorPrefs.CONFIRM_STICKER_SEND, true);
+                            changed++;
+                        }
+                        if ((finalF1 & FEATURE_MESSAGE_ADS) != 0) {
+                            ed.putBoolean(ZaxorPrefs.HIDE_MESSAGE_ADS, true);
+                            changed++;
+                        }
+                        if ((finalF1 & FEATURE_MUTE_MENTION_ALL) != 0) {
+                            ed.putBoolean(ZaxorPrefs.MUTE_ALL_IN_MUTED_GROUPS, true);
+                            changed++;
+                        }
+                    } else if (app.zaxor.aurora.AuroraPresetProfiles.PRESET_BATTERY_SAVER.equals(presetId)) {
+                        if ((finalF2 & FEATURE2_FORCE_HIGH_REFRESH_RATE) != 0) {
+                            ed.putInt(ZaxorPrefs.HIGH_REFRESH_RATE_MODE, 60);
+                            changed++;
+                        }
+                        if ((finalF1 & FEATURE_DISABLE_VIDEO_AUTOPLAY) != 0) {
+                            ed.putBoolean(ZaxorPrefs.DISABLE_VIDEO_AUTOPLAY, true);
+                            changed++;
+                        }
+                        if ((finalF1 & FEATURE_DISABLE_AUTOPLAY_STICKERS) != 0) {
+                            ed.putBoolean(ZaxorPrefs.DISABLE_AUTOPLAY_STICKERS, true);
+                            changed++;
+                        }
+                    }
+                    ed.apply();
+                    return changed;
+                });
                 app.zaxor.aurora.AuroraSupportCenterDialog.registerDiagnosticsProvider(
                     brand.appName,
                     new app.zaxor.aurora.AuroraSupportCenterDialog.SupportDiagnosticsProvider() {

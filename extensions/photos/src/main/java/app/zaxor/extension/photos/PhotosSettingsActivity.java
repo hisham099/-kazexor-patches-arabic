@@ -55,6 +55,7 @@ public final class PhotosSettingsActivity extends Activity {
     public static final int REQ_PICK_QUICK_CROP_PHOTO = 7426;
     public static final int REQ_PICK_GIF_VIDEO = 7427;
     public static final int REQ_PICK_CONTACT_SHEET_VIDEO = 7428;
+    public static final int REQ_PICK_COMPRESS_VIDEO = 7435;
     public static final int REQ_PICK_GPS_TEMPLATE_PHOTO = 7429;
     public static final int REQ_PICK_BATCH_GPS_PHOTOS = 7430;
     public static final int REQ_PICK_ZIP_ALBUM = 7431;
@@ -75,6 +76,8 @@ public final class PhotosSettingsActivity extends Activity {
     private double pendingBatchGpsLat;
     private double pendingBatchGpsLon;
     private String pendingBatchGpsLabel = "GPS";
+    private int pendingCollageMode;
+    private boolean pendingBatchOptimizeWebp = true;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -427,14 +430,29 @@ public final class PhotosSettingsActivity extends Activity {
         }
     }
 
+    public void launchSafPickCompressVideo() {
+        try {
+            Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            i.addCategory(Intent.CATEGORY_OPENABLE);
+            i.setType("video/*");
+            startActivityForResult(i, REQ_PICK_COMPRESS_VIDEO);
+        } catch (Throwable e) {
+            PhotosLogger.warn("SAF video compressor picker failed", e);
+        }
+    }
+
     public void launchSafPickGpsTemplatePhoto() {
         try {
             Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
             i.addCategory(Intent.CATEGORY_OPENABLE);
-            i.setType("image/jpeg");
+            i.setType("*/*");
+            i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{
+                    "image/jpeg", "image/png", "image/webp", "image/gif",
+                    "video/mp4", "video/quicktime", "video/3gpp"
+            });
             startActivityForResult(i, REQ_PICK_GPS_TEMPLATE_PHOTO);
         } catch (Throwable e) {
-            PhotosLogger.warn("SAF GPS template photo picker failed", e);
+            PhotosLogger.warn("SAF GPS template media picker failed", e);
         }
     }
 
@@ -445,11 +463,101 @@ public final class PhotosSettingsActivity extends Activity {
         try {
             Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
             i.addCategory(Intent.CATEGORY_OPENABLE);
-            i.setType("image/jpeg");
+            i.setType("*/*");
+            i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{
+                    "image/jpeg", "image/png", "image/webp", "image/gif",
+                    "video/mp4", "video/quicktime", "video/3gpp"
+            });
             i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
             startActivityForResult(i, REQ_PICK_BATCH_GPS_PHOTOS);
         } catch (Throwable e) {
-            PhotosLogger.warn("SAF batch GPS photo picker failed", e);
+            PhotosLogger.warn("SAF batch GPS media picker failed", e);
+        }
+    }
+
+    public void launchSafPickUniversalGeoInspect() {
+        try {
+            Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            i.addCategory(Intent.CATEGORY_OPENABLE);
+            i.setType("*/*");
+            i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{
+                    "image/jpeg", "image/png", "image/webp", "image/gif",
+                    "video/mp4", "video/quicktime", "video/3gpp"
+            });
+            startActivityForResult(i, PhotosGeoCaptureGuardian.REQ_PICK_UNIVERSAL_GEO_INSPECT);
+        } catch (Throwable e) {
+            PhotosLogger.warn("SAF universal geo inspector picker failed", e);
+        }
+    }
+
+    public void launchSafPickForensicPhoto() {
+        try {
+            Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            i.addCategory(Intent.CATEGORY_OPENABLE);
+            i.setType("image/*");
+            startActivityForResult(i, PhotosReceiptAndForensicEngine.REQ_PICK_FORENSIC_PHOTO);
+        } catch (Throwable e) {
+            PhotosLogger.warn("SAF forensic photo picker failed", e);
+        }
+    }
+
+    public void launchSafPickReceiptPhoto() {
+        try {
+            Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            i.addCategory(Intent.CATEGORY_OPENABLE);
+            i.setType("image/*");
+            startActivityForResult(i, PhotosReceiptAndForensicEngine.REQ_PICK_RECEIPT_PHOTO);
+        } catch (Throwable e) {
+            PhotosLogger.warn("SAF receipt photo picker failed", e);
+        }
+    }
+
+    public void launchSafPickMergeVideos() {
+        try {
+            Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            i.addCategory(Intent.CATEGORY_OPENABLE);
+            i.setType("video/*");
+            i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+            startActivityForResult(i, PhotosCreativeCollageAndMergerEngine.REQ_PICK_MERGE_VIDEOS);
+        } catch (Throwable e) {
+            PhotosLogger.warn("SAF merge videos picker failed", e);
+        }
+    }
+
+    public void launchSafPickCollagePhotos(int mode) {
+        pendingCollageMode = mode;
+        try {
+            Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            i.addCategory(Intent.CATEGORY_OPENABLE);
+            i.setType("image/*");
+            i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+            startActivityForResult(i, PhotosCreativeCollageAndMergerEngine.REQ_PICK_COLLAGE_PHOTOS);
+        } catch (Throwable e) {
+            PhotosLogger.warn("SAF collage picker failed", e);
+        }
+    }
+
+    public void launchSafPickColorGradePhoto() {
+        try {
+            Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            i.addCategory(Intent.CATEGORY_OPENABLE);
+            i.setType("image/*");
+            startActivityForResult(i, PhotosCreativeCollageAndMergerEngine.REQ_PICK_COLOR_GRADE_PHOTO);
+        } catch (Throwable e) {
+            PhotosLogger.warn("SAF film grade picker failed", e);
+        }
+    }
+
+    public void launchSafPickBatchOptimize(boolean toWebp) {
+        pendingBatchOptimizeWebp = toWebp;
+        try {
+            Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            i.addCategory(Intent.CATEGORY_OPENABLE);
+            i.setType("image/*");
+            i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+            startActivityForResult(i, PhotosViewerMoverAndWatchdogEngine.REQ_PICK_BATCH_OPTIMIZE);
+        } catch (Throwable e) {
+            PhotosLogger.warn("SAF batch optimize picker failed", e);
         }
     }
 
@@ -495,6 +603,18 @@ public final class PhotosSettingsActivity extends Activity {
             }
             return;
         }
+        if (requestCode == PhotosGeoCaptureGuardian.REQ_MEDIA_WRITE_GEO) {
+            if (resultCode == RESULT_OK) {
+                PhotosGeoCaptureGuardian.applyPendingInPlaceStampAsync(this, true);
+            }
+            return;
+        }
+        if (requestCode == PhotosViewerMoverAndWatchdogEngine.REQ_MEDIA_WRITE_MOVE) {
+            if (resultCode == RESULT_OK) {
+                PhotosViewerMoverAndWatchdogEngine.applyApprovedPendingMoveAsync(this);
+            }
+            return;
+        }
         if (resultCode != RESULT_OK || data == null) return;
         List<Uri> pickedList = new ArrayList<>();
         ClipData clip = data.getClipData();
@@ -512,6 +632,21 @@ public final class PhotosSettingsActivity extends Activity {
         pendingSafUris = pickedList;
         // Always defer draining SAF results until onResume() -> PhotosAppLock.runWhenUnlocked()
         // so grace-timeout expiry is enforced before any JSON import/export or EXIF scrub runs.
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == PhotosGeoCaptureGuardian.REQ_PERM_LOCATION) {
+            if (PhotosGeoCaptureGuardian.hasLocationPermission(this)) {
+                PhotosGeoCaptureGuardian.captureAndShowLiveLocationAsync(this);
+            } else {
+                Toast.makeText(this,
+                        PhotosI18n.t("Location permission denied — you can still pick a City or enter Lat,Lon",
+                                "Chưa cấp quyền Vị trí — bạn vẫn có thể chọn địa điểm hoặc nhập tọa độ thủ công"),
+                        Toast.LENGTH_LONG).show();
+            }
+        }
     }
 
     private void drainPendingSafResult() {
@@ -715,6 +850,8 @@ public final class PhotosSettingsActivity extends Activity {
             PhotosGifAndZipEngine.handlePickedVideoForGif(this, uri);
         } else if (requestCode == REQ_PICK_CONTACT_SHEET_VIDEO) {
             PhotosGifAndZipEngine.handlePickedVideoForContactSheet(this, uri);
+        } else if (requestCode == REQ_PICK_COMPRESS_VIDEO) {
+            PhotosHardwareVideoCompressor.inspectAndPromptCompress(this, uri);
         } else if (requestCode == REQ_PICK_GPS_TEMPLATE_PHOTO) {
             PhotosTakeoutAndGpsEngine.handlePickedGpsTemplatePhoto(this, uri);
         } else if (requestCode == REQ_PICK_BATCH_GPS_PHOTOS) {
@@ -722,6 +859,20 @@ public final class PhotosSettingsActivity extends Activity {
                     this, uris, pendingBatchGpsLat, pendingBatchGpsLon, pendingBatchGpsLabel);
         } else if (requestCode == REQ_PICK_ZIP_ALBUM) {
             PhotosGifAndZipEngine.handlePickedZipPhotos(this, uris);
+        } else if (requestCode == PhotosGeoCaptureGuardian.REQ_PICK_UNIVERSAL_GEO_INSPECT) {
+            PhotosGeoCaptureGuardian.inspectPickedUriAndShowDialog(this, uri);
+        } else if (requestCode == PhotosReceiptAndForensicEngine.REQ_PICK_FORENSIC_PHOTO) {
+            PhotosReceiptAndForensicEngine.runForensicAuditForUriAsync(this, uri, queryDisplayName(uri));
+        } else if (requestCode == PhotosReceiptAndForensicEngine.REQ_PICK_RECEIPT_PHOTO) {
+            PhotosReceiptAndForensicEngine.promptAddReceiptForMedia(this, queryDisplayName(uri));
+        } else if (requestCode == PhotosCreativeCollageAndMergerEngine.REQ_PICK_MERGE_VIDEOS) {
+            PhotosCreativeCollageAndMergerEngine.mergePickedVideosAsync(this, uris);
+        } else if (requestCode == PhotosCreativeCollageAndMergerEngine.REQ_PICK_COLLAGE_PHOTOS) {
+            PhotosCreativeCollageAndMergerEngine.handlePickedCollagePhotosAsync(this, uris, pendingCollageMode);
+        } else if (requestCode == PhotosCreativeCollageAndMergerEngine.REQ_PICK_COLOR_GRADE_PHOTO) {
+            PhotosCreativeCollageAndMergerEngine.openFilmColorGradePicker(this, uri);
+        } else if (requestCode == PhotosViewerMoverAndWatchdogEngine.REQ_PICK_BATCH_OPTIMIZE) {
+            PhotosViewerMoverAndWatchdogEngine.batchOptimizeMediaWithGeoAsync(this, uris, pendingBatchOptimizeWebp);
         }
     }
 

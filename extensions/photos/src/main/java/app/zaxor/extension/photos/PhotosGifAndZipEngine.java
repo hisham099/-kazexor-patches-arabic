@@ -314,6 +314,133 @@ public final class PhotosGifAndZipEngine {
     }
 
     // -------------------------------------------------------------------------
+    // #10A-2 Pure-Java Animated WebP Muxer (24-bit Color + 100% Cloud Map Pin)
+    // -------------------------------------------------------------------------
+
+    /**
+     * Pure-Java RIFF Animated WebP muxer wrapping individual single-frame WebP byte payloads
+     * ({@code VP8 } or {@code VP8L} from Android's {@code Bitmap.compress(WEBP)}) into a spec-compliant
+     * extended WebP ({@code VP8X} + {@code ANIM} + {@code ANMF} frames), optionally stamped with
+     * lossless {@code EXIF} + {@code XMP } capture location &amp; camera hardware so Google Photos
+     * Cloud renders both smooth looping animation AND exact capture address + map pin.
+     */
+    public static byte[] encodeAnimatedWebpFromSingleFrames(
+            List<byte[]> singleFrameWebps,
+            int width,
+            int height,
+            int frameDelayMs,
+            PhotosUniversalMetadataEngine.CaptureGeoMetadata geoMeta
+    ) {
+        if (singleFrameWebps == null || singleFrameWebps.isEmpty() || width <= 0 || height <= 0) return null;
+        int delay = Math.max(20, Math.min(5000, frameDelayMs));
+        List<byte[]> anmfChunks = new ArrayList<>(singleFrameWebps.size());
+        for (byte[] frameWebp : singleFrameWebps) {
+            byte[] bitChunk = extractPrimaryWebpBitstreamChunk(frameWebp);
+            if (bitChunk == null) continue;
+            // ANMF payload: 16-byte header + raw VP8/VP8L chunk (already padded to even length)
+            ByteArrayOutputStream anmf = new ByteArrayOutputStream(16 + bitChunk.length);
+            // Frame X=0 (3B), Y=0 (3B)
+            anmf.write(0); anmf.write(0); anmf.write(0);
+            anmf.write(0); anmf.write(0); anmf.write(0);
+            // Frame Width - 1 (3B LE), Height - 1 (3B LE)
+            writeLe24(anmf, width - 1);
+            writeLe24(anmf, height - 1);
+            // Frame Duration in ms (3B LE)
+            writeLe24(anmf, delay);
+            // Flags: blending=do not blend (bit 1 = 1 -> 0x02), disposal=0
+            anmf.write(0x02);
+            anmf.write(bitChunk, 0, bitChunk.length);
+            anmfChunks.add(wrapRiffChunk("ANMF", anmf.toByteArray()));
+        }
+        if (anmfChunks.isEmpty()) return null;
+
+        byte[] vp8xPayload = new byte[10];
+        vp8xPayload[0] = 0x02; // ANIM flag
+        int wm1 = width - 1;
+        int hm1 = height - 1;
+        vp8xPayload[4] = (byte) (wm1 & 0xFF);
+        vp8xPayload[5] = (byte) ((wm1 >>> 8) & 0xFF);
+        vp8xPayload[6] = (byte) ((wm1 >>> 16) & 0xFF);
+        vp8xPayload[7] = (byte) (hm1 & 0xFF);
+        vp8xPayload[8] = (byte) ((hm1 >>> 8) & 0xFF);
+        vp8xPayload[9] = (byte) ((hm1 >>> 16) & 0xFF);
+
+        // ANIM chunk: 4-byte BGRA background (0xFF000000) + 2-byte loop count (0 = infinite)
+        byte[] animPayload = new byte[]{0x00, 0x00, 0x00, (byte) 0xFF, 0x00, 0x00};
+
+        ByteArrayOutputStream body = new ByteArrayOutputStream(8192);
+        body.write('W'); body.write('E'); body.write('B'); body.write('P');
+        byte[] vp8x = wrapRiffChunk("VP8X", vp8xPayload);
+        byte[] anim = wrapRiffChunk("ANIM", animPayload);
+        body.write(vp8x, 0, vp8x.length);
+        body.write(anim, 0, anim.length);
+        for (byte[] c : anmfChunks) {
+            body.write(c, 0, c.length);
+        }
+        byte[] riffBody = body.toByteArray();
+        ByteArrayOutputStream riff = new ByteArrayOutputStream(8 + riffBody.length);
+        riff.write('R'); riff.write('I'); riff.write('F'); riff.write('F');
+        writeLe32(riff, riffBody.length);
+        riff.write(riffBody, 0, riffBody.length);
+
+        byte[] result = riff.toByteArray();
+        if (geoMeta != null && geoMeta.hasValidGps()) {
+            byte[] stamped = PhotosUniversalMetadataEngine.injectWebpMetadataLossless(result, geoMeta);
+            if (stamped != null) result = stamped;
+        }
+        PhotosHooks.recordHit("animated_webp_encoded");
+        return result;
+    }
+
+    private static byte[] extractPrimaryWebpBitstreamChunk(byte[] webp) {
+        if (webp == null || webp.length < 20) return null;
+        if (webp[0] != 'R' || webp[1] != 'I' || webp[2] != 'F' || webp[3] != 'F'
+                || webp[8] != 'W' || webp[9] != 'E' || webp[10] != 'B' || webp[11] != 'P') {
+            return null;
+        }
+        int pos = 12;
+        while (pos + 8 <= webp.length) {
+            String cc = new String(webp, pos, 4, java.nio.charset.StandardCharsets.ISO_8859_1);
+            int sz = (webp[pos + 4] & 0xFF)
+                    | ((webp[pos + 5] & 0xFF) << 8)
+                    | ((webp[pos + 6] & 0xFF) << 16)
+                    | ((webp[pos + 7] & 0xFF) << 24);
+            if (sz < 0 || pos + 8L + sz > webp.length) return null;
+            int padded = sz + (sz & 1);
+            if ("VP8 ".equals(cc) || "VP8L".equals(cc)) {
+                byte[] chunk = new byte[8 + padded];
+                System.arraycopy(webp, pos, chunk, 0, Math.min(8 + padded, webp.length - pos));
+                return chunk;
+            }
+            pos += 8 + padded;
+        }
+        return null;
+    }
+
+    private static byte[] wrapRiffChunk(String cc, byte[] data) {
+        int pad = data.length & 1;
+        ByteArrayOutputStream out = new ByteArrayOutputStream(8 + data.length + pad);
+        for (int i = 0; i < 4; i++) out.write(cc.charAt(i) & 0xFF);
+        writeLe32(out, data.length);
+        out.write(data, 0, data.length);
+        if (pad != 0) out.write(0);
+        return out.toByteArray();
+    }
+
+    private static void writeLe24(ByteArrayOutputStream out, int v) {
+        out.write(v & 0xFF);
+        out.write((v >>> 8) & 0xFF);
+        out.write((v >>> 16) & 0xFF);
+    }
+
+    private static void writeLe32(ByteArrayOutputStream out, int v) {
+        out.write(v & 0xFF);
+        out.write((v >>> 8) & 0xFF);
+        out.write((v >>> 16) & 0xFF);
+        out.write((v >>> 24) & 0xFF);
+    }
+
+    // -------------------------------------------------------------------------
     // #10B Video Storyboard Contact Sheet (3×3 / 4×4)
     // -------------------------------------------------------------------------
 
@@ -340,16 +467,107 @@ public final class PhotosGifAndZipEngine {
     public static void handlePickedVideoForGif(Activity activity, Uri videoUri) {
         if (activity == null || videoUri == null) return;
         String[] modes = {
-                PhotosI18n.t("Quick Loop • First 3s • 8 FPS (Compact)", "Ngắn gọn • 3 giây đầu • 8 FPS (Nhẹ)"),
-                PhotosI18n.t("Smooth Loop • First 5s • 6 FPS", "Mượt mà • 5 giây đầu • 6 FPS")
+                PhotosI18n.t("Animated WebP • 3s · 8 FPS (24-bit + Cloud Map Pin — Recommended)",
+                        "Ảnh Động WebP • 3s · 8 FPS (Đủ màu + Hiện địa chỉ Google Photos — Khuyên dùng)"),
+                PhotosI18n.t("Animated WebP • 5s · 6 FPS (24-bit + Cloud Map Pin)",
+                        "Ảnh Động WebP • 5s · 6 FPS (Đủ màu + Hiện địa chỉ Google Photos)"),
+                PhotosI18n.t("Classic GIF89a • 3s · 8 FPS (Pure-Java LZW + XMP)",
+                        "Ảnh Động GIF89a cổ điển • 3s · 8 FPS (LZW thuần Java + XMP)"),
+                PhotosI18n.t("Classic GIF89a • 5s · 6 FPS (Pure-Java LZW + XMP)",
+                        "Ảnh Động GIF89a cổ điển • 5s · 6 FPS (LZW thuần Java + XMP)")
         };
-        int[] durMs = {3000, 5000};
-        int[] fps = {8, 6};
+        int[] durMs = {3000, 5000, 3000, 5000};
+        int[] fps = {8, 6, 8, 6};
+        boolean[] useWebp = {true, true, false, false};
         PhotosAuroraModal.showActions(activity,
-                PhotosI18n.t("Video -> Animated GIF89a", "Chuyển Video sang Ảnh Động GIF"),
-                PhotosI18n.t("100% pure-Java LZW encoder • Saves to Pictures/PhotosX0R",
-                        "Bộ nén GIF89a LZW viết thuần Java • Lưu vào Pictures/PhotosX0R"),
-                modes, which -> convertVideoToGifAsync(activity, videoUri, durMs[which], fps[which]));
+                PhotosI18n.t("Video -> Animated WebP / GIF89a", "Chuyển Video sang Ảnh Động WebP / GIF"),
+                PhotosI18n.t("Animated WebP preserves full Google Photos Cloud location & 24-bit color",
+                        "WebP động giữ chuẩn địa chỉ bản đồ Google Photos & đẹp hơn GIF 256 màu"),
+                modes, which -> {
+                    if (useWebp[which]) {
+                        convertVideoToAnimatedWebpAsync(activity, videoUri, durMs[which], fps[which]);
+                    } else {
+                        convertVideoToGifAsync(activity, videoUri, durMs[which], fps[which]);
+                    }
+                });
+    }
+
+    @SuppressWarnings("deprecation")
+    private static void convertVideoToAnimatedWebpAsync(Activity activity, Uri videoUri, int clipMs, int fps) {
+        final Context appCtx = activity.getApplicationContext() != null ? activity.getApplicationContext() : activity;
+        Toast.makeText(activity,
+                PhotosI18n.t("Encoding 24-bit Animated WebP with GPS…", "Đang tạo ảnh động WebP 24-bit kèm GPS…"),
+                Toast.LENGTH_SHORT).show();
+        new Thread(() -> {
+            MediaMetadataRetriever mmr = new MediaMetadataRetriever();
+            try {
+                mmr.setDataSource(appCtx, videoUri);
+                String durStr = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION);
+                long totalMs = durStr != null ? Long.parseLong(durStr) : clipMs;
+                long windowMs = Math.max(600L, Math.min(totalMs, clipMs));
+                int frameCount = Math.max(4, Math.min(24, (int) ((windowMs * fps) / 1000L)));
+                long stepUs = (windowMs * 1000L) / Math.max(1, frameCount);
+
+                int targetW = 420;
+                int targetH = 0;
+                List<byte[]> webpFrames = new ArrayList<>(frameCount);
+
+                for (int i = 0; i < frameCount; i++) {
+                    Bitmap raw = mmr.getFrameAtTime(i * stepUs, MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
+                    if (raw == null) continue;
+                    try {
+                        if (targetH == 0) {
+                            targetH = Math.max(160, Math.round(raw.getHeight() * ((float) targetW / Math.max(1, raw.getWidth()))));
+                        }
+                        Bitmap scaled = Bitmap.createScaledBitmap(raw, targetW, targetH, true);
+                        ByteArrayOutputStream bos = new ByteArrayOutputStream(8192);
+                        scaled.compress(Bitmap.CompressFormat.WEBP, 82, bos);
+                        webpFrames.add(bos.toByteArray());
+                        if (scaled != raw) scaled.recycle();
+                    } finally {
+                        raw.recycle();
+                    }
+                }
+                if (webpFrames.isEmpty() || targetH <= 0) {
+                    activity.runOnUiThread(() -> Toast.makeText(activity,
+                            PhotosI18n.t("No video frames could be extracted", "Không trích xuất được khung hình video"),
+                            Toast.LENGTH_LONG).show());
+                    return;
+                }
+                PhotosUniversalMetadataEngine.CaptureGeoMetadata geo = PhotosSettings.isGeoPreserveOnExportEnabled()
+                        ? PhotosGeoCaptureGuardian.extractOrResolveVideoCaptureMeta(appCtx, videoUri)
+                        : null;
+                int delayMs = Math.max(40, 1000 / Math.max(1, fps));
+                byte[] animWebp = encodeAnimatedWebpFromSingleFrames(webpFrames, targetW, targetH, delayMs, geo);
+                long dateTakenMs = (geo != null && geo.captureEpochMs > 946684800000L) ? geo.captureEpochMs : 0L;
+                String name = "PhotosX0R_Anim_" + System.currentTimeMillis() + ".webp";
+                Uri saved = animWebp != null
+                        ? PhotosMotionPhotoEngine.saveToPublicMediaStore(appCtx, animWebp, "image/webp", name, false, dateTakenMs)
+                        : null;
+                final boolean hasGeo = geo != null && geo.hasValidGps();
+                final int outLen = animWebp != null ? animWebp.length : 0;
+                activity.runOnUiThread(() -> Toast.makeText(activity,
+                        saved != null
+                                ? PhotosI18n.t("Saved Animated WebP (" + webpFrames.size() + " frames, "
+                                        + PhotosStorageHygieneEngine.formatBytes(outLen)
+                                        + (hasGeo ? ", Cloud GPS Ready" : "") + "): " + name,
+                                        "Đã lưu Ảnh Động WebP (" + webpFrames.size() + " khung, "
+                                                + PhotosStorageHygieneEngine.formatBytes(outLen)
+                                                + (hasGeo ? ", chuẩn địa chỉ Google Photos" : "") + "): " + name)
+                                : PhotosI18n.t("Animated WebP save failed", "Lưu ảnh động WebP thất bại"),
+                        Toast.LENGTH_LONG).show());
+            } catch (Throwable e) {
+                PhotosLogger.warn("Animated WebP export failed", e);
+                activity.runOnUiThread(() -> Toast.makeText(activity,
+                        PhotosI18n.t("Animated WebP error: " + e.getMessage(), "Lỗi xuất WebP động: " + e.getMessage()),
+                        Toast.LENGTH_LONG).show());
+            } finally {
+                try {
+                    mmr.release();
+                } catch (Throwable ignored) {
+                }
+            }
+        }, "PhotosX0R-AnimWebp").start();
     }
 
     private static void convertVideoToGifAsync(Activity activity, Uri videoUri, int clipMs, int fps) {
@@ -395,16 +613,34 @@ public final class PhotosGifAndZipEngine {
                 }
                 int delayCs = Math.max(5, 100 / Math.max(1, fps));
                 byte[] gifBytes = encodeGif89a(frames, targetW, targetH, delayCs, true);
+                long dateTakenMs = 0L;
+                boolean geoStamped = false;
+                if (gifBytes != null && PhotosSettings.isGeoPreserveOnExportEnabled()) {
+                    PhotosUniversalMetadataEngine.CaptureGeoMetadata geo =
+                            PhotosGeoCaptureGuardian.extractOrResolveVideoCaptureMeta(appCtx, videoUri);
+                    if (geo != null && geo.hasValidGps()) {
+                        byte[] withGeo = PhotosUniversalMetadataEngine.injectGifMetadataLossless(gifBytes, geo);
+                        if (withGeo != null) {
+                            gifBytes = withGeo;
+                            dateTakenMs = geo.captureEpochMs;
+                            geoStamped = true;
+                        }
+                    }
+                }
+                final byte[] finalGif = gifBytes;
+                final boolean finalGeo = geoStamped;
                 String name = "PhotosX0R_Clip_" + System.currentTimeMillis() + ".gif";
-                Uri saved = gifBytes != null
-                        ? PhotosMotionPhotoEngine.saveToPublicMediaStore(appCtx, gifBytes, "image/gif", name, false)
+                Uri saved = finalGif != null
+                        ? PhotosMotionPhotoEngine.saveToPublicMediaStore(appCtx, finalGif, "image/gif", name, false, dateTakenMs)
                         : null;
                 activity.runOnUiThread(() -> Toast.makeText(activity,
                         saved != null
                                 ? PhotosI18n.t("Saved GIF (" + frames.size() + " frames, "
-                                        + PhotosStorageHygieneEngine.formatBytes(gifBytes.length) + "): " + name,
+                                        + PhotosStorageHygieneEngine.formatBytes(finalGif.length)
+                                        + (finalGeo ? ", GPS+XMP" : "") + "): " + name,
                                         "Đã lưu GIF (" + frames.size() + " khung, "
-                                                + PhotosStorageHygieneEngine.formatBytes(gifBytes.length) + "): " + name)
+                                                + PhotosStorageHygieneEngine.formatBytes(finalGif.length)
+                                                + (finalGeo ? ", đã gắn GPS" : "") + "): " + name)
                                 : PhotosI18n.t("GIF save failed", "Lưu GIF thất bại"),
                         Toast.LENGTH_LONG).show());
             } catch (Throwable e) {
@@ -489,9 +725,21 @@ public final class PhotosGifAndZipEngine {
                 }
 
                 byte[] clean = PhotosPrivacyStudioEngine.compressAndScrubCleanJpeg(sheet, 92);
+                long dateTakenMs = 0L;
+                if (clean != null && PhotosSettings.isGeoPreserveOnExportEnabled()) {
+                    PhotosUniversalMetadataEngine.CaptureGeoMetadata geo =
+                            PhotosGeoCaptureGuardian.extractOrResolveVideoCaptureMeta(appCtx, videoUri);
+                    if (geo != null && geo.hasValidGps()) {
+                        byte[] withGeo = PhotosUniversalMetadataEngine.injectJpegMetadataLossless(clean, geo);
+                        if (withGeo != null) {
+                            clean = withGeo;
+                            dateTakenMs = geo.captureEpochMs;
+                        }
+                    }
+                }
                 String name = "PhotosX0R_Storyboard_" + grid + "x" + grid + "_" + System.currentTimeMillis() + ".jpg";
                 Uri saved = clean != null
-                        ? PhotosMotionPhotoEngine.saveToPublicMediaStore(appCtx, clean, "image/jpeg", name, false)
+                        ? PhotosMotionPhotoEngine.saveToPublicMediaStore(appCtx, clean, "image/jpeg", name, false, dateTakenMs)
                         : null;
                 PhotosHooks.recordHit("video_contact_sheet_exported");
                 activity.runOnUiThread(() -> Toast.makeText(activity,
