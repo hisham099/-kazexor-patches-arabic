@@ -221,7 +221,7 @@ public final class InstagramSettingsDialog {
         final int accent = p.accent;
         final boolean isVi = InstagramI18n.isVietnamese();
         app.zaxor.aurora.AuroraI18n.applyLayoutDirection(root,
-                app.zaxor.aurora.AuroraI18n.resolveForAurora(activity, isVi));
+                app.zaxor.aurora.AuroraI18n.resolveEffective(InstagramSettings.getLanguage()));
 
         root.setBackground(AuroraGraphics.makeCanvasBackground(p));
         Window w = dialog.getWindow();
