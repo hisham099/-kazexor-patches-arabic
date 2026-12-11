@@ -1,3 +1,9 @@
+## [1.103.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.102.0...v1.103.0) (2026-12-11)
+
+### ✨ New Features
+
+* **maps:** re-architect 100% clean-room Google Maps X0R (16 flagship suites, Aurora v5.1 & Android 18 guard) ([7311ee3](https://github.com/k4z3x0r/kazexor-patches/commit/7311ee3f962fe6ba74acb204f39c3dcc10698fa7))
+
 ## [1.103.0-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.102.0...v1.103.0-dev.1) (2026-12-11)
 
 ### ✨ New Features
