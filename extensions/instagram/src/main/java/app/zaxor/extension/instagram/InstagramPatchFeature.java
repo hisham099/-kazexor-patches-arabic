@@ -4,7 +4,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Canonical 239-feature catalog for Instagram X0R, synced 1:1 with Kotlin {@code InstagramFeatureId}
+ * Canonical 301-feature catalog for Instagram X0R, synced 1:1 with Kotlin {@code InstagramFeatureId}
  * (strictly enforced by {@code InstagramExtensionSyncTest}).
  *
  * Every single feature listed here is backed by a verified bytecode hook or real runtime engine
