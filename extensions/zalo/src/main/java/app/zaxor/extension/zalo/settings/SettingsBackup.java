@@ -279,7 +279,8 @@ public final class SettingsBackup extends Fragment {
             ZaxorPrefs.OLED_DIMMER_AUTO_NIGHT,
             ZaxorPrefs.RECALLED_MESSAGE_VAULT,
             ZaxorPrefs.RECALLED_MESSAGE_BADGE,
-            ZaxorPrefs.RECALLED_MESSAGE_VAULT_LOG
+            ZaxorPrefs.RECALLED_MESSAGE_VAULT_LOG,
+            ZaxorPrefs.INLINE_CHAT_CALC
         };
         for (String key : boolKeys) map.put(key, "b");
 

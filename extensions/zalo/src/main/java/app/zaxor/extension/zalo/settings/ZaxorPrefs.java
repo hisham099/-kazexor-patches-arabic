@@ -487,12 +487,17 @@ public final class ZaxorPrefs {
     public static final String OLED_DIMMER_WARMTH = "oled_dimmer_warmth";
     /** Optional auto-night schedule (22:00-06:00) for OLED night dimmer; default off. */
     public static final String OLED_DIMMER_AUTO_NIGHT = "oled_dimmer_auto_night";
-    /** Opt-in local recalled-message keeper & vault master toggle; default off (Smart Recommended Default). */
+    /** Owner-authorized live-toggleable local recalled-message keeper & vault master toggle; default on. */
     public static final String RECALLED_MESSAGE_VAULT = "recalled_message_vault";
     /** Child of {@link #RECALLED_MESSAGE_VAULT}: show highlighted 'Đã thu hồi' capsule badge in chat bubbles; default on. */
     public static final String RECALLED_MESSAGE_BADGE = "recalled_message_badge";
     /** Child of {@link #RECALLED_MESSAGE_VAULT}: save recalled message snapshots to local searchable vault; default on. */
     public static final String RECALLED_MESSAGE_VAULT_LOG = "recalled_message_vault_log";
+    /** Inline Vietnamese money & math calculator pill inside chat input bar (=150k*3+30k); default on. */
+    public static final String INLINE_CHAT_CALC = "inline_chat_calc";
+    /** Device-local default VietQR bank label & account number (strictly excluded from SettingsBackup). */
+    public static final String VIETQR_DEFAULT_BANK = "zaxor_vietqr_default_bank";
+    public static final String VIETQR_DEFAULT_ACCOUNT = "zaxor_vietqr_default_account";
     /** Work-Hours Quiet Schedule & VIP Bypass JSON configuration; default off. */
     public static final String WORK_QUIET_SCHEDULE_JSON = "zaxor_work_quiet_schedule_json";
     /** Local offline AES-256-GCM (.kxv) Vault PBKDF2 salt & PIN verifier hashes (zero plaintext PIN stored). */

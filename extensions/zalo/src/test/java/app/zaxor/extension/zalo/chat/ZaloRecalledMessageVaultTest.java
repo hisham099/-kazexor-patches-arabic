@@ -30,6 +30,13 @@ import app.zaxor.extension.zalo.settings.ZaxorPrefs;
 public class ZaloRecalledMessageVaultTest {
 
     @Test
+    public void defaultsAutoEnableAntiRecallBadgeAndHistoryVaultOnInstall() {
+        assertTrue(ZaloRecalledMessageKeeper.DEFAULT_ENABLED);
+        assertTrue(ZaloRecalledMessageKeeper.DEFAULT_BADGE_ENABLED);
+        assertTrue(ZaloRecalledMessageKeeper.DEFAULT_VAULT_LOG_ENABLED);
+    }
+
+    @Test
     public void keepsOnlyIncomingRecallsWhenEnabled() {
         assertTrue(ZaloRecalledMessageKeeper.shouldKeepIncoming(true, "peer_123", "me_999"));
         assertFalse(ZaloRecalledMessageKeeper.shouldKeepIncoming(false, "peer_123", "me_999"));
