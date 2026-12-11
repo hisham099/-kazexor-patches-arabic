@@ -36,6 +36,26 @@ public final class InstagramI18n {
         return AuroraI18n.selectEnViOrTr(lang, en, vi);
     }
 
+    public static String featureTitle(String id, String vi, String en) {
+        String lang = InstagramSettings.getLanguage();
+        AuroraI18n.syncActiveLanguageMode(lang);
+        if (isArabic()) {
+            String translated = InstagramArabicFeatures.title(id);
+            return translated != null ? translated : InstagramArabicDictionary.translate(en);
+        }
+        return AuroraI18n.selectEnViOrTr(lang, en, vi);
+    }
+
+    public static String featureDescription(String id, String vi, String en) {
+        String lang = InstagramSettings.getLanguage();
+        AuroraI18n.syncActiveLanguageMode(lang);
+        if (isArabic()) {
+            String translated = InstagramArabicFeatures.description(id);
+            return translated != null ? translated : InstagramArabicDictionary.translate(en);
+        }
+        return AuroraI18n.selectEnViOrTr(lang, en, vi);
+    }
+
     /**
      * Folds Vietnamese & Turkish diacritics (including đ/Đ and ı/İ) and lowercases for instant search.
      */
