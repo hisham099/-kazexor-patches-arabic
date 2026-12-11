@@ -40,7 +40,7 @@ class PatchNameOriginalityTest {
         assertTrue(externalNames.size >= 200, "Expected >= 200 external patch names in matrix, found ${externalNames.size}")
 
         val patchesDir = File(root, "patches/src/main/kotlin/app/zaxor/patches")
-        val patchNameRegex = Regex("""val\s+[a-zA-Z0-9_]+\s*=\s*patch\s*\(\s*name\s*=\s*"([^"]+)"""", RegexOption.DOT_MATCHES_ALL)
+        val patchNameRegex = Regex("""val\s+[a-zA-Z0-9_]+\s*=\s*(?:bytecodePatch|resourcePatch|patch)\s*\(\s*name\s*=\s*"([^"]+)"""", RegexOption.DOT_MATCHES_ALL)
         val collisions = mutableListOf<String>()
         val perAppNames = mutableMapOf<String, MutableList<String>>()
 
@@ -69,7 +69,7 @@ class PatchNameOriginalityTest {
             assertEquals(emptyMap(), dups, "Duplicate intra-app patch names in $appKey: $dups")
         }
         val totalPatches = perAppNames.values.sumOf { it.size }
-        assertEquals(71, totalPatches, "Expected 71 curated flagship patches across the 4-app KazeXor portfolio (Photos 19, Zalo 20, Locket 18, Netflix 14)")
+        assertEquals(87, totalPatches, "Expected 87 curated clean-room flagship patches across the 5-app KazeXor portfolio (Photos 19, Zalo 20, Locket 18, Netflix 14, Google Maps 16)")
     }
 
     @Test
@@ -80,7 +80,7 @@ class PatchNameOriginalityTest {
             """"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|/\*[\s\S]*?\*/|//[^\n]*""",
         )
         val violations = mutableListOf<String>()
-        for (app in listOf("locket", "netflix", "photos")) {
+        for (app in listOf("locket", "maps", "netflix", "photos")) {
             val extMain = File(root, "extensions/$app/src/main/java")
             extMain.walkTopDown()
                 .filter { it.isFile && it.extension == "java" }
