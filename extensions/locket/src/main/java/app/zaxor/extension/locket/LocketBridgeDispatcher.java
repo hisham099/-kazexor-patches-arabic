@@ -55,6 +55,7 @@ public final class LocketBridgeDispatcher {
     public static final String TAG_CHAT = "locket:chat:";
     public static final String TAG_GROUP_UNREAD = "locket:unread:";
     public static final String TAG_GALLERY = "locket:gallery:";
+    public static final String TAG_SETTINGS = "locket:settings:";
 
     private static final String PREF_GROUP_GHOST_UNREAD_JSON = "lp_group_ghost_unread_json";
     private static final int MAX_PERSISTED_GROUP_UNREAD = 100;
@@ -151,6 +152,11 @@ public final class LocketBridgeDispatcher {
             } else if ("Home".equals(target)) {
                 LocketAppLock.onHomeTabEntered();
             }
+            return true;
+        }
+        // Settings entry bridge remains strictly immune to Master Pause so users can always reopen X0R Settings.
+        if (raw.startsWith(TAG_SETTINGS)) {
+            postMain(() -> LocketPatchesEntry.show(LocketPatchesEntry.getCurrentActivity()));
             return true;
         }
         if (LocketPatchesSettings.isPaused()) {
