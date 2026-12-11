@@ -97,6 +97,7 @@ public final class MapsInstallerSpoof {
             return ownPkg.equals(requestedPkg) || "com.google.android.apps.maps".equals(requestedPkg);
         }
         return requestedPkg.startsWith("app.zaxor.android.apps.maps")
+                || requestedPkg.startsWith("com.google.android.apps.maps.")
                 || "com.google.android.apps.maps".equals(requestedPkg);
     }
 }
