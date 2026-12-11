@@ -101,6 +101,8 @@ internal const val PREVIEW_VIEW_MANAGER_CLASS =
     "Lcom/margelo/nitro/camera/views/HybridPreviewViewManager;"
 internal const val MAIN_ACTIVITY_CLASS =
     "Lcom/locket/Locket/MainActivity;"
+internal const val RN_INTENT_MODULE_CLASS =
+    "Lcom/facebook/react/modules/intent/IntentModule;"
 
 private const val REACT_PROMISE_TYPE = "Lcom/facebook/react/bridge/Promise;"
 
