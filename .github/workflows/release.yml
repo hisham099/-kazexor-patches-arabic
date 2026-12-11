@@ -60,3 +60,12 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: ./gradlew :patches:buildAndroid clean --no-daemon
+
+      - name: Upload unsigned Morphe MPP build
+        if: steps.release.outputs.new_release_published != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: kazexor-patches-${{ github.sha }}-mpp
+          path: patches/build/libs/*.mpp
+          if-no-files-found: error
+          retention-days: 14
