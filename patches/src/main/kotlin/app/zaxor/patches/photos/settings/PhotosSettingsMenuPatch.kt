@@ -36,14 +36,14 @@ private val photosDefaultLanguageOption = stringOption(
         "English" to "en",
     ),
     title = "Default settings language",
-    description = "Initial language for the Photos X0R in-app Aurora X0R v4 control hub (switchable live anytime).",
+    description = "Initial language for the Photos X0R in-app Aurora X0R v5.1 control hub (switchable live anytime).",
     required = true,
 ) { it in setOf("auto", "vi", "tr", "en") }
 
 @Suppress("unused")
 val photosSettingsMenuPatch = patch(
     name = "Photos X0R settings hub",
-    description = "[26 Quick Studios] • Aurora X0R v5.0 Spatial Glass Hub (222+ langs/17 RTL, Dual When ON/OFF cards, Safe Mode, Hook Health, .kxprof Backup) • Storage Hygiene (3-Zone SHA-256 Duplicates, dHash Blur/Similar, Corrupt Sweeper, Heavy Videos, System Trash) • Privacy Mosaic & CCCD Watermark • RAW .dng Orphan Guard • Photos Wrapped • 4-Corner PDF Doc Scanner • 8x A/B Loupe • Target-KB Compressor & Stitcher • Takeout JSON->EXIF & GPS Home-Leak Auditor • .nomedia Shield & Batch Renamer • Motion & Ultra HDR Lab • Batch EXIF Date Fixer & Film Frames • Local AES-256 .kxv Vault + Decoy PIN • HEIC->JPEG / Mute / .m4a / 4K Frame Grabber • Backup Dry-Run & MicroG Health Monitor",
+    description = "[28 Quick Studios] • Aurora X0R v5.1 Spatial Glass Hub (222+ langs/17 RTL, Dual When ON/OFF cards, 1-Tap Smart Scenarios & Undo, Safe Mode, Crash Flight Recorder, Update Radar, .kxprof Backup) • Universal Capture Location Engine (JPEG/MP4/PNG/WebP/GIF) & Real-Time Auto-Geo Upload Interceptor • Hardware Target-MB Video Compressor (MediaCodec + Keep GPS) • Storage Hygiene (3-Zone SHA-256 Duplicates, dHash Blur/Similar, Corrupt Sweeper, Heavy Videos, System Trash) • Privacy Mosaic & CCCD Watermark • RAW .dng Orphan Guard • Photos Wrapped • 4-Corner PDF Doc Scanner • 8x A/B Loupe • Target-KB Compressor & Stitcher • Takeout JSON->EXIF & GPS Home-Leak Auditor • .nomedia Shield & Batch Renamer • Motion & Ultra HDR Lab • Batch EXIF Date Fixer & Film Frames • Local AES-256 .kxv Vault + Decoy PIN • HEIC->JPEG / Mute / .m4a / 4K Frame Grabber • Backup Dry-Run & MicroG Health Monitor",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_PHOTOS)

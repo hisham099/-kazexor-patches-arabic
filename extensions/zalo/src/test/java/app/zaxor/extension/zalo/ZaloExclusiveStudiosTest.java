@@ -18,7 +18,10 @@ import java.util.Collections;
 
 import app.zaxor.extension.zalo.chat.ZaloBillSplitterStudio;
 import app.zaxor.extension.zalo.chat.ZaloCalendarMeetingExtractor;
+import app.zaxor.extension.zalo.chat.ZaloLinkInspectorStudio;
+import app.zaxor.extension.zalo.chat.ZaloQuickTallyAndDigestStudio;
 import app.zaxor.extension.zalo.chat.ZaloVietQrStudio;
+import app.zaxor.extension.zalo.media.ZaloPdfDocumentStudio;
 import app.zaxor.extension.zalo.media.ZaloPrivacyMosaicStudio;
 import app.zaxor.extension.zalo.media.ZaloSmartCacheSweeper;
 import app.zaxor.extension.zalo.messages.SmartAutoReply;
@@ -233,5 +236,63 @@ public final class ZaloExclusiveStudiosTest {
             }
             tmpRoot.delete();
         }
+    }
+
+    @Test
+    public void pdfDocumentStudioComputesCenteredA4FitAndSanitizesNames() {
+        ZaloPdfDocumentStudio.PageFitRect fit = ZaloPdfDocumentStudio.computeA4Fit(
+            1200, 800, ZaloPdfDocumentStudio.A4_WIDTH_PT, ZaloPdfDocumentStudio.A4_HEIGHT_PT, 24);
+        assertEquals(24f, fit.left, 0.5f);
+        assertEquals(547f, fit.width, 0.5f);
+        assertTrue(fit.top > 200f && fit.height < 400f);
+
+        String fn = ZaloPdfDocumentStudio.sanitizePdfFileName("Hóa đơn / Tháng 12!", 1_700_000_000_000L);
+        assertTrue(fn.endsWith(".pdf"));
+        assertFalse(fn.contains("/"));
+        assertFalse(fn.contains("!"));
+    }
+
+    @Test
+    public void linkInspectorStripsTrackersBlocksSsrfAndDetectsVnImpersonation() {
+        String cleaned = ZaloLinkInspectorStudio.stripTrackingParams(
+            "https://shopee.vn/item?id=42&fbclid=abc&utm_source=zalo&zarsrc=10#top");
+        assertEquals("https://shopee.vn/item?id=42#top", cleaned);
+
+        assertFalse(ZaloLinkInspectorStudio.isPublicSafeHost("127.0.0.1"));
+        assertFalse(ZaloLinkInspectorStudio.isPublicSafeHost("192.168.1.1"));
+        assertFalse(ZaloLinkInspectorStudio.isPublicSafeHost("172.20.0.5"));
+        assertTrue(ZaloLinkInspectorStudio.isPublicSafeHost("vietcombank.com.vn"));
+
+        ZaloLinkInspectorStudio.InspectionReport scam = ZaloLinkInspectorStudio.analyzeStatic(
+            "http://vneid-capnhat-dinhdanh.xyz/app.apk",
+            "http://vneid-capnhat-dinhdanh.xyz/app.apk",
+            Collections.singletonList("http://vneid-capnhat-dinhdanh.xyz/app.apk"), true);
+        assertTrue("Phishing APK link must score high risk", scam.riskScore >= 80);
+        assertFalse(scam.warnings.isEmpty());
+
+        ZaloLinkInspectorStudio.InspectionReport safe = ZaloLinkInspectorStudio.analyzeStatic(
+            "https://vietcombank.com.vn/", "https://vietcombank.com.vn/",
+            Collections.singletonList("https://vietcombank.com.vn/"), false);
+        assertEquals(0, safe.riskScore);
+    }
+
+    @Test
+    public void quickTallyAndDigestSumsVnCurrencyAndExtractsEntitiesOffline() {
+        assertEquals(150_000L, ZaloQuickTallyAndDigestStudio.parseVietnameseMoneyToVnd("150k"));
+        assertEquals(1_500_000L, ZaloQuickTallyAndDigestStudio.parseVietnameseMoneyToVnd("1tr5"));
+        assertEquals(2_250_000L, ZaloQuickTallyAndDigestStudio.parseVietnameseMoneyToVnd("2.25tr"));
+        assertEquals(500_000L, ZaloQuickTallyAndDigestStudio.parseVietnameseMoneyToVnd("500.000đ"));
+
+        String chat = "An: cơm trưa 150k\n"
+            + "Bình: @Tu ck gấp tiền thuê 1tr5 nha 0912345678\n"
+            + "Link: https://meet.google.com/xyz-123?utm_source=zalo&fbclid=999";
+        ZaloQuickTallyAndDigestStudio.DigestReport rep = ZaloQuickTallyAndDigestStudio.analyzeTranscript(chat);
+        assertEquals(1_650_000L, rep.totalAmountVnd);
+        assertEquals(2, rep.amountCount);
+        assertEquals(1, rep.phones.size());
+        assertEquals("0912345678", rep.phones.get(0));
+        assertEquals(1, rep.cleanUrls.size());
+        assertEquals("https://meet.google.com/xyz-123", rep.cleanUrls.get(0));
+        assertFalse(rep.actionItems.isEmpty());
     }
 }

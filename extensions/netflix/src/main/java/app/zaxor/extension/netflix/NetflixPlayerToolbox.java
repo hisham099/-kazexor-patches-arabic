@@ -888,6 +888,44 @@ public final class NetflixPlayerToolbox {
                     addChipRow(activity, container, spLabels, spActions);
                 }
 
+                // 1d. Language Learning Slow Replay (-3s @ 0.75x), Quote Study Lab & Per-Title Memory
+                if (NetflixSettings.isApplied(NetflixPatchFeature.PLAYER_AB_LOOP)) {
+                    addSectionTitle(activity, container,
+                            NetflixI18n.t("Học ngoại ngữ & Nhớ cấu hình phim", "Study Lab & Per-Title Memory"));
+                    boolean slowOn = NetflixQuoteStudyLab.isSlowReplayActive();
+                    addChipRow(activity, container,
+                            new String[]{
+                                    slowOn ? NetflixI18n.t("▶ Trả tốc độ gốc", "▶ Normal Speed")
+                                            : NetflixI18n.t("🐢 Nghe chậm -3s (0.75x)", "🐢 Slow -3s (0.75x)"),
+                                    NetflixI18n.t("📚 Câu thoại (" + NetflixQuoteStudyLab.loadAll(activity).size() + ")",
+                                            "📚 Quotes (" + NetflixQuoteStudyLab.loadAll(activity).size() + ")"),
+                                    NetflixI18n.t("🎬 Cấu hình phim", "🎬 Show Profile")
+                            },
+                            new Runnable[]{
+                                    new Runnable() {
+                                        @Override
+                                        public void run() {
+                                            NetflixQuoteStudyLab.toggleSlowReplay(activity);
+                                            rebuildRef[0].run();
+                                        }
+                                    },
+                                    new Runnable() {
+                                        @Override
+                                        public void run() {
+                                            dismissActiveDialog();
+                                            NetflixQuoteStudyLab.openStudyDeck(activity, currentPosMs, true);
+                                        }
+                                    },
+                                    new Runnable() {
+                                        @Override
+                                        public void run() {
+                                            dismissActiveDialog();
+                                            NetflixPerTitleMemory.openProfilesSheet(activity, null);
+                                        }
+                                    }
+                            });
+                }
+
                 // 2. Audio Boost & Night DRC
                 if (NetflixSettings.isApplied(NetflixPatchFeature.AUDIO_VOLUME_BOOST)) {
                     final String curDsp = NetflixSettings.getAudioDspPreset();
@@ -1095,6 +1133,7 @@ public final class NetflixPlayerToolbox {
         if (sec > 0) {
             pendingWatchSeconds = 0;
             NetflixSettings.addWatchSeconds(sec);
+            NetflixBingeAnalytics.recordWatchSeconds(NetflixSettings.getAppContext(), sec);
         }
     }
 

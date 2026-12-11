@@ -157,7 +157,7 @@ import app.zaxor.patches.locket.widget.widgetProAndEncryptedBackupPatch
 @Suppress("unused")
 val locketCoreHubSuitePatch = patch(
     name = "Locket X0R Core & Aurora Hub",
-    description = "[8 Features] • Firebase Release Signature Compatibility • Aurora X0R v5.0 Spatial Glass Hub (222+ langs, Dual When ON/OFF cards) • 1-Tap Safe Mode • Live Hook Health & CrashGuard • Portable .kxprof Backup • Live Remote Config Flag Inspector • Native UI Polish & Upload Size HUD • Forced-Update Skip & Always Show Email Sign-In",
+    description = "[11 Features] • Firebase Release Signature Compatibility • Aurora X0R v5.1 Spatial Glass Hub (222+ langs, Dual When ON/OFF cards) • 1-Tap Smart Scenarios & Undo • 1-Tap Safe Mode • Live Hook Health & Crash Flight Recorder • Opt-In X0R Update Radar • Portable .kxprof Backup • Live Remote Config Flag Inspector • Native UI Polish & Upload Size HUD • Forced-Update Skip & Always Show Email Sign-In",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
@@ -227,7 +227,7 @@ val locketOpticalControlsSuitePatch = patch(
 @Suppress("unused")
 val locketFilmLutFxSuitePatch = patch(
     name = "Analog Film, 3D LUT & Optical FX Studio",
-    description = "[8 Features] • 15 Real-Time GPU iOS/Film Filters • Live Viewfinder Pro Color Tone & LUT Preview • Custom .cube 3D LUT Cinema Grading • CineStill 800T Halation, Light Leaks & RGB FX • 0.5x Fisheye, Bokeh & Auto-HDR • Pro-Mist Glow & Leica Frames • Retro Film Date Stamp • Real EXIF Camera Metadata & Signature",
+    description = "[10 Features] • 15 Real-Time GPU iOS/Film Filters • Fujifilm-Style Film Recipe Book (8 Curated Looks + .kxfilm Share Codes) • Laplacian Best-Shot Sharpness Ranker • Live Viewfinder Pro Color Tone & LUT Preview • Custom .cube 3D LUT Cinema Grading • CineStill 800T Halation, Light Leaks & RGB FX • 0.5x Fisheye, Bokeh & Auto-HDR • Pro-Mist Glow & Leica Frames • Retro Film Date Stamp • Real EXIF Camera Metadata & Signature",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
@@ -408,7 +408,7 @@ val locketVipDownloadExportSuitePatch = patch(
 @Suppress("unused")
 val locketRadarWrappedMemoriesSuitePatch = patch(
     name = "Friend Radar, Wrapped & Memories Studio",
-    description = "[8 Features] • Offline Ghost Friends Activity Radar • Locket Wrapped Stats & Charts • Memories Calendar, Favorites & Streak Guard • Scheduled Locket Queue & Reminders • 3D QR Friend Code & Scanner • Unlock Groups Chat & Rollcall • Display @Handles in Friend Lists • Cached @Username Lookup Fallback",
+    description = "[9 Features] • Offline Ghost Friends Activity Radar • Locket Wrapped Stats & Charts • Monthly & Bestie Collage Poster Maker (Polaroid 3x3 / 9:16 Story / 35mm Film Strip) • Memories Calendar, Favorites & Streak Guard • Scheduled Locket Queue & Reminders • 3D QR Friend Code & Scanner • Unlock Groups Chat & Rollcall • Display @Handles in Friend Lists • Cached @Username Lookup Fallback",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)

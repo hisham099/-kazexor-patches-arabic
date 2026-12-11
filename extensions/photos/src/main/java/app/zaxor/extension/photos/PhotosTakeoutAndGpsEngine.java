@@ -698,47 +698,74 @@ public final class PhotosTakeoutAndGpsEngine {
     public static void openTakeoutAndGpsMenu(Activity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
         String[] items = {
-                PhotosI18n.t("1. Offline GPS Home-Leak Audit, GPS-Only Strip & GPX",
-                        "1. Soi ảnh lộ tọa độ nhà riêng, xóa riêng GPS & xuất GPX"),
-                PhotosI18n.t("2. Google Takeout JSON \u2192 Lossless EXIF/GPS Restorer",
-                        "2. Khôi phục ngày chụp & GPS từ Google Takeout (.json)"),
-                PhotosI18n.t("3. Batch GPS Location Tagger (12 City Presets / Custom Lat,Lon)",
-                        "3. Gắn tọa độ GPS hàng loạt (12 điểm du lịch hoặc nhập Lat,Lon)"),
-                PhotosI18n.t("4. Copy GPS Coordinates From Reference Photo -> Batch Apply",
-                        "4. Chép tọa độ GPS từ 1 ảnh mẫu -> Gắn cho nhiều ảnh")
+                PhotosI18n.t("1. Capture Location Studio (Auto-Save · JPG · MP4 · GIF · PNG · WebP)",
+                        "1. Lưu Vị Trí Chụp Tự Động (Ảnh · Video · GIF · PNG · WebP)"),
+                PhotosI18n.t("2. Offline GPS Home-Leak Audit, GPS-Only Strip & GPX",
+                        "2. Soi ảnh lộ tọa độ nhà riêng, xóa riêng GPS & xuất GPX"),
+                PhotosI18n.t("3. Google Takeout JSON \u2192 Lossless EXIF/GPS Restorer",
+                        "3. Khôi phục ngày chụp & GPS từ Google Takeout (.json)"),
+                PhotosI18n.t("4. Batch Location Tagger (JPG · MP4 · GIF · PNG · WebP)",
+                        "4. Gắn tọa độ & địa chỉ hàng loạt (Ảnh · Video · GIF · PNG · WebP)"),
+                PhotosI18n.t("5. Copy Location From Any Photo / Video / GIF -> Batch Apply",
+                        "5. Chép tọa độ từ 1 Ảnh / Video / GIF mẫu -> Gắn hàng loạt")
         };
         PhotosAuroraModal.showActions(activity,
-                PhotosI18n.t("GPS Privacy Audit, Tagger & Takeout", "GPS Riêng Tư, Gắn Vị Trí & Takeout"),
-                PhotosI18n.t("100% offline home-leak audit, lossless GPS tagger & EXIF restorer",
-                        "Soi lộ nhà riêng, gắn tọa độ GPS không suy hao & nạp lại Takeout"),
+                PhotosI18n.t("Capture Location, GPS Audit & Takeout", "Lưu Vị Trí Chụp, GPS & Takeout"),
+                PhotosI18n.t("Auto-save capture GPS/address for Google Photos Cloud across all formats",
+                        "Lưu đầy đủ GPS & địa chỉ chụp cho Ảnh/Video/GIF/PNG/WebP lên Google Photos"),
                 items, which -> {
                     if (which == 0) {
+                        PhotosGeoCaptureGuardian.openCaptureLocationStudio(activity);
+                    } else if (which == 1) {
                         runGpsLeakAuditAsync(activity);
-                    } else if (which == 1 && activity instanceof PhotosSettingsActivity) {
+                    } else if (which == 2 && activity instanceof PhotosSettingsActivity) {
                         ((PhotosSettingsActivity) activity).launchSafPickTakeoutTree();
-                    } else if (which == 2) {
-                        openBatchGpsLocationPicker(activity);
-                    } else if (which == 3 && activity instanceof PhotosSettingsActivity) {
+                    } else if (which == 3) {
+                        openUniversalBatchLocationPicker(activity);
+                    } else if (which == 4 && activity instanceof PhotosSettingsActivity) {
                         ((PhotosSettingsActivity) activity).launchSafPickGpsTemplatePhoto();
                     }
                 });
     }
 
+    public static void openUniversalBatchLocationPicker(Activity activity) {
+        openBatchGpsLocationPicker(activity);
+    }
+
     private static void openBatchGpsLocationPicker(Activity activity) {
-        String[] labels = new String[CURATED_GPS_PRESETS.length + 1];
-        labels[0] = PhotosI18n.t("Custom Latitude, Longitude (Manual Entry)",
+        String[] labels = new String[CURATED_GPS_PRESETS.length + 2];
+        labels[0] = PhotosI18n.t("Use Real Live GPS / Active Pinned Place (Auto Address)",
+                "Dùng GPS thật hiện tại / Địa điểm đã ghim (Tự nhận địa chỉ)");
+        labels[1] = PhotosI18n.t("Custom Latitude, Longitude (Manual Entry)",
                 "Nhập tay tọa độ Vĩ độ, Kinh độ (Lat, Lon)");
         for (int i = 0; i < CURATED_GPS_PRESETS.length; i++) {
             GpsPreset p = CURATED_GPS_PRESETS[i];
-            labels[i + 1] = String.format(Locale.US, "%s (%.4f, %.4f)",
+            labels[i + 2] = String.format(Locale.US, "%s (%.4f, %.4f)",
                     PhotosI18n.t(p.labelEn, p.labelVi), p.lat, p.lon);
         }
         PhotosAuroraModal.showActions(activity,
-                PhotosI18n.t("Choose Target GPS Location", "Chọn địa điểm GPS cần gắn"),
-                PhotosI18n.t("Losslessly injects GPS IFD (0x8825) into selected JPEGs",
-                        "Ghi trực tiếp thẻ GPS IFD (0x8825) không nén lại ảnh"),
+                PhotosI18n.t("Choose Capture Location (All Formats)", "Chọn địa điểm gắn cho Ảnh / Video / GIF"),
+                PhotosI18n.t("Losslessly injects EXIF/XMP/MP4 ©xyz/GIF XMP/PNG eXIf/WebP VP8X",
+                        "Ghi trực tiếp không nén lại (JPG · MP4 · GIF · PNG · WebP)"),
                 labels, which -> {
                     if (which == 0) {
+                        final Context appCtx = activity.getApplicationContext() != null ? activity.getApplicationContext() : activity;
+                        new Thread(() -> {
+                            PhotosUniversalMetadataEngine.CaptureGeoMetadata live =
+                                    PhotosGeoCaptureGuardian.resolveBestCaptureMetadata(appCtx, System.currentTimeMillis());
+                            activity.runOnUiThread(() -> {
+                                if (live == null || !live.hasValidGps()) {
+                                    PhotosGeoCaptureGuardian.captureAndShowLiveLocationAsync(activity);
+                                    return;
+                                }
+                                String label = !live.placeName.isEmpty() ? live.placeName : "LiveGPS";
+                                if (activity instanceof PhotosSettingsActivity) {
+                                    ((PhotosSettingsActivity) activity).launchSafPickBatchGpsPhotos(
+                                            live.latitude, live.longitude, label);
+                                }
+                            });
+                        }, "PhotosX0R-LivePick").start();
+                    } else if (which == 1) {
                         PhotosAuroraModal.showInput(activity,
                                 PhotosI18n.t("Enter Lat, Lon", "Nhập tọa độ Lat, Lon"),
                                 PhotosI18n.t("Decimal degrees (e.g. 21.0285, 105.8542)",
@@ -747,7 +774,7 @@ public final class PhotosTakeoutAndGpsEngine {
                                 "",
                                 android.text.InputType.TYPE_CLASS_TEXT,
                                 48,
-                                PhotosI18n.t("Pick Photos", "Chọn ảnh gắn GPS"),
+                                PhotosI18n.t("Pick Media", "Chọn Ảnh/Video/GIF"),
                                 raw -> {
                                     GpsCoord c = parseLatLonInput(raw);
                                     if (c == null) {
@@ -762,7 +789,7 @@ public final class PhotosTakeoutAndGpsEngine {
                                     }
                                 });
                     } else {
-                        GpsPreset p = CURATED_GPS_PRESETS[which - 1];
+                        GpsPreset p = CURATED_GPS_PRESETS[which - 2];
                         if (activity instanceof PhotosSettingsActivity) {
                             ((PhotosSettingsActivity) activity).launchSafPickBatchGpsPhotos(
                                     p.lat, p.lon, p.labelEn);
@@ -775,25 +802,32 @@ public final class PhotosTakeoutAndGpsEngine {
         if (activity == null || templateUri == null) return;
         final Context appCtx = activity.getApplicationContext() != null ? activity.getApplicationContext() : activity;
         new Thread(() -> {
-            byte[] head = readBoundedBytes(appCtx.getContentResolver(), templateUri, GPS_HEAD_BYTES);
-            GpsCoord coord = extractGpsCoordinates(head);
+            PhotosUniversalMetadataEngine.ExtractedMetadata ex =
+                    PhotosGeoCaptureGuardian.inspectAnyUri(appCtx, templateUri);
+            GpsCoord coord = (ex != null && ex.hasGps) ? new GpsCoord(ex.latitude, ex.longitude) : null;
+            if (coord == null) {
+                byte[] head = readBoundedBytes(appCtx.getContentResolver(), templateUri, GPS_HEAD_BYTES);
+                coord = extractGpsCoordinates(head);
+            }
+            final GpsCoord found = coord;
+            final String label = (ex != null && !ex.placeLabel.isEmpty()) ? ex.placeLabel : "CopiedGPS";
             activity.runOnUiThread(() -> {
-                if (coord == null) {
+                if (found == null) {
                     Toast.makeText(activity,
-                            PhotosI18n.t("Selected reference photo has no embedded GPS tag",
-                                    "Ảnh mẫu không chứa tọa độ GPS"),
+                            PhotosI18n.t("Selected reference media has no embedded GPS tag",
+                                    "Tệp mẫu không chứa tọa độ GPS"),
                             Toast.LENGTH_LONG).show();
                     return;
                 }
                 Toast.makeText(activity,
                         String.format(Locale.US,
-                                PhotosI18n.t("Copied GPS %.4f, %.4f — now pick target photos",
-                                        "Đã lấy GPS %.4f, %.4f — chọn các ảnh cần gắn"),
-                                coord.latitude, coord.longitude),
+                                PhotosI18n.t("Copied GPS %.4f, %.4f — now pick target Photos/Videos/GIFs",
+                                        "Đã lấy GPS %.4f, %.4f — chọn Ảnh / Video / GIF cần gắn"),
+                                found.latitude, found.longitude),
                         Toast.LENGTH_LONG).show();
                 if (activity instanceof PhotosSettingsActivity) {
                     ((PhotosSettingsActivity) activity).launchSafPickBatchGpsPhotos(
-                            coord.latitude, coord.longitude, "CopiedGPS");
+                            found.latitude, found.longitude, label);
                 }
             });
         }, "PhotosX0R-GpsTemplate").start();
@@ -804,36 +838,37 @@ public final class PhotosTakeoutAndGpsEngine {
         if (activity == null || uris == null || uris.isEmpty()) return;
         final Context appCtx = activity.getApplicationContext() != null ? activity.getApplicationContext() : activity;
         Toast.makeText(activity,
-                PhotosI18n.t("Tagging GPS onto " + uris.size() + " photo(s) losslessly…",
-                        "Đang gắn tọa độ GPS không suy hao cho " + uris.size() + " ảnh…"),
+                PhotosI18n.t("Losslessly tagging capture GPS onto " + uris.size() + " file(s)…",
+                        "Đang gắn GPS & địa chỉ không suy hao cho " + uris.size() + " tệp…"),
                 Toast.LENGTH_SHORT).show();
         new Thread(() -> {
             int ok = 0;
-            ContentResolver cr = appCtx.getContentResolver();
-            SimpleDateFormat exifFmt = new SimpleDateFormat("yyyy:MM:dd HH:mm:ss", Locale.US);
-            exifFmt.setTimeZone(TimeZone.getTimeZone("UTC"));
-            String fallbackDt = exifFmt.format(new Date());
+            PhotosGeoCaptureGuardian.ResolvedPlace place = PhotosGeoCaptureGuardian.reverseGeocodeOfflineSafe(
+                    appCtx, lat, lon, false, 0.0, System.currentTimeMillis(), "batch_tag");
+            String finalPlace = !place.placeName.isEmpty() ? place.placeName
+                    : (locationLabel != null ? locationLabel : "");
+            PhotosUniversalMetadataEngine.CaptureGeoMetadata baseMeta =
+                    new PhotosUniversalMetadataEngine.CaptureGeoMetadata(
+                            lat, lon, false, 0.0, System.currentTimeMillis(),
+                            PhotosUniversalMetadataEngine.currentLocalTzOffset(System.currentTimeMillis()),
+                            PhotosGeoCaptureGuardian.getRealDeviceMake(),
+                            PhotosGeoCaptureGuardian.getRealDeviceModel(),
+                            finalPlace,
+                            !place.city.isEmpty() ? place.city : finalPlace,
+                            place.state, place.country, place.countryCode);
+
             for (int i = 0; i < Math.min(uris.size(), 50); i++) {
-                byte[] jpeg = readBoundedBytes(cr, uris.get(i), PhotosExifScrubber.MAX_JPEG_BYTES);
-                if (jpeg == null) continue;
-                PhotosExifScrubber.CameraMetadata meta = PhotosExifScrubber.extractCameraMetadata(jpeg);
-                String dt = (meta != null && meta.dateTimeOriginal != null
-                        && meta.dateTimeOriginal.matches("\\d{4}:\\d{2}:\\d{2} \\d{2}:\\d{2}:\\d{2}"))
-                        ? meta.dateTimeOriginal
-                        : fallbackDt;
-                byte[] tagged = injectExifDateAndOptionalGps(jpeg, dt, lat, lon);
-                if (tagged != null) {
-                    String name = "GPS_" + System.currentTimeMillis() + "_" + (i + 1) + ".jpg";
-                    if (PhotosMotionPhotoEngine.saveToPublicMediaStore(appCtx, tagged, "image/jpeg", name, false) != null) {
-                        ok++;
-                    }
+                if (PhotosGeoCaptureGuardian.stampAnyUriToGalleryCopy(appCtx, uris.get(i), baseMeta) != null) {
+                    ok++;
                 }
             }
             final int count = ok;
+            final String displayLoc = !finalPlace.isEmpty() ? finalPlace
+                    : String.format(Locale.US, "%.4f, %.4f", lat, lon);
             PhotosHooks.recordHit("batch_gps_tagged");
             activity.runOnUiThread(() -> Toast.makeText(activity,
-                    PhotosI18n.t("Tagged " + count + " photo(s) (" + locationLabel + ") -> Pictures/PhotosX0R",
-                            "Đã gắn GPS cho " + count + " ảnh (" + locationLabel + ") -> Pictures/PhotosX0R"),
+                    PhotosI18n.t("Tagged " + count + " file(s) (" + displayLoc + ") -> PhotosX0R",
+                            "Đã gắn vị trí cho " + count + " tệp (" + displayLoc + ") -> PhotosX0R"),
                     Toast.LENGTH_LONG).show());
         }, "PhotosX0R-BatchGps").start();
     }
@@ -995,7 +1030,7 @@ public final class PhotosTakeoutAndGpsEngine {
                 String docId = DocumentsContract.getTreeDocumentId(treeUri);
                 Uri childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, docId);
                 Map<String, Uri> jsonFiles = new HashMap<>();
-                Map<String, Uri> jpegFiles = new HashMap<>();
+                Map<String, Uri> mediaFiles = new HashMap<>();
                 String[] cols = {
                         DocumentsContract.Document.COLUMN_DOCUMENT_ID,
                         DocumentsContract.Document.COLUMN_DISPLAY_NAME,
@@ -1012,14 +1047,19 @@ public final class PhotosTakeoutAndGpsEngine {
                             String lower = name.toLowerCase(Locale.ROOT);
                             if (lower.endsWith(".json")) {
                                 jsonFiles.put(name, itemUri);
-                            } else if (lower.endsWith(".jpg") || lower.endsWith(".jpeg") || "image/jpeg".equalsIgnoreCase(mime)) {
-                                jpegFiles.put(name, itemUri);
+                            } else if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")
+                                    || lower.endsWith(".mp4") || lower.endsWith(".mov") || lower.endsWith(".3gp")
+                                    || lower.endsWith(".gif") || lower.endsWith(".png") || lower.endsWith(".webp")
+                                    || "image/jpeg".equalsIgnoreCase(mime) || "video/mp4".equalsIgnoreCase(mime)
+                                    || "image/gif".equalsIgnoreCase(mime) || "image/png".equalsIgnoreCase(mime)
+                                    || "image/webp".equalsIgnoreCase(mime)) {
+                                mediaFiles.put(name, itemUri);
                             }
                         }
                     }
                 }
 
-                for (Map.Entry<String, Uri> entry : jpegFiles.entrySet()) {
+                for (Map.Entry<String, Uri> entry : mediaFiles.entrySet()) {
                     if (restored >= 120) break;
                     String matchJsonName = matchTakeoutJsonForPhoto(entry.getKey(), jsonFiles.keySet());
                     if (matchJsonName == null) continue;
@@ -1028,17 +1068,33 @@ public final class PhotosTakeoutAndGpsEngine {
                     if (jsonRaw == null) continue;
                     TakeoutMetadata meta = parseTakeoutSidecarJson(new String(jsonRaw, StandardCharsets.UTF_8));
                     if (meta == null) continue;
-                    byte[] jpeg = readBoundedBytes(cr, entry.getValue(), PhotosExifScrubber.MAX_JPEG_BYTES);
-                    if (jpeg == null) continue;
-                    byte[] fixed = injectExifDateAndOptionalGps(
-                            jpeg,
-                            meta.exifDateTime,
-                            meta.hasValidGps ? meta.latitude : null,
-                            meta.hasValidGps ? meta.longitude : null
-                    );
-                    if (fixed != null && PhotosMotionPhotoEngine.saveToPublicMediaStore(
-                            appCtx, fixed, "image/jpeg", "Takeout_" + entry.getKey(), false) != null) {
-                        restored++;
+                    String lower = entry.getKey().toLowerCase(Locale.ROOT);
+                    if (meta.hasValidGps) {
+                        long epochMs = meta.photoTakenEpochSec > 946684800L ? meta.photoTakenEpochSec * 1000L : System.currentTimeMillis();
+                        PhotosUniversalMetadataEngine.CaptureGeoMetadata geoMeta =
+                                PhotosUniversalMetadataEngine.CaptureGeoMetadata.simple(
+                                        meta.latitude, meta.longitude, epochMs,
+                                        PhotosGeoCaptureGuardian.getRealDeviceMake(),
+                                        PhotosGeoCaptureGuardian.getRealDeviceModel(), "");
+                        if (PhotosGeoCaptureGuardian.stampAnyUriToGalleryCopy(appCtx, entry.getValue(), geoMeta) != null) {
+                            restored++;
+                            continue;
+                        }
+                    }
+                    if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) {
+                        byte[] jpeg = readBoundedBytes(cr, entry.getValue(), PhotosExifScrubber.MAX_JPEG_BYTES);
+                        if (jpeg == null) continue;
+                        byte[] fixed = injectExifDateAndOptionalGps(
+                                jpeg,
+                                meta.exifDateTime,
+                                meta.hasValidGps ? meta.latitude : null,
+                                meta.hasValidGps ? meta.longitude : null
+                        );
+                        long epochMs = meta.photoTakenEpochSec > 946684800L ? meta.photoTakenEpochSec * 1000L : 0L;
+                        if (fixed != null && PhotosMotionPhotoEngine.saveToPublicMediaStore(
+                                appCtx, fixed, "image/jpeg", "Takeout_" + entry.getKey(), false, epochMs) != null) {
+                            restored++;
+                        }
                     }
                 }
                 PhotosHooks.recordHit("takeout_json_restored");
@@ -1050,8 +1106,8 @@ public final class PhotosTakeoutAndGpsEngine {
             activity.runOnUiThread(() -> {
                 if (!activity.isFinishing() && !activity.isDestroyed()) {
                     Toast.makeText(activity,
-                            PhotosI18n.t("Takeout restore: matched " + finalMatched + ", restored " + finalRestored + " JPEGs to Pictures/PhotosX0R",
-                                    "Khôi phục Takeout: khớp " + finalMatched + ", đã xuất " + finalRestored + " ảnh chuẩn EXIF vào Pictures/PhotosX0R"),
+                            PhotosI18n.t("Takeout restore: matched " + finalMatched + ", restored " + finalRestored + " media files to PhotosX0R",
+                                    "Khôi phục Takeout: khớp " + finalMatched + ", đã khôi phục " + finalRestored + " Ảnh/Video/GIF vào PhotosX0R"),
                             Toast.LENGTH_LONG).show();
                 }
             });

@@ -240,6 +240,71 @@ public final class PhotosSettingsDialog extends Dialog {
                 (ctx, safe) -> PhotosSettings.setMasterPaused(safe));
         app.zaxor.aurora.AuroraProfileBackup.registerAppAdapter(brand.appName,
                 app.zaxor.aurora.AuroraProfileBackup.sharedPrefsAdapter(PhotosSettings.PREFS_NAME));
+        app.zaxor.aurora.AuroraPresetProfiles.registerAppHandler(brand.appName, (ctx, presetId) -> {
+            int changed = 0;
+            if (app.zaxor.aurora.AuroraPresetProfiles.PRESET_STEALTH.equals(presetId)) {
+                PhotosPatchFeature[] fs = {
+                        PhotosPatchFeature.AUTO_SCRUB_EXIF_ON_SHARE,
+                        PhotosPatchFeature.SANITIZE_SHARED_LINKS,
+                        PhotosPatchFeature.PRIVACY_RECENTS_SHIELD,
+                        PhotosPatchFeature.REMOVE_TELEMETRY
+                };
+                for (PhotosPatchFeature f : fs) {
+                    if (PhotosSettings.isApplied(f)) {
+                        PhotosSettings.setFeatureToggledOn(f, true);
+                        changed++;
+                    }
+                }
+            } else if (app.zaxor.aurora.AuroraPresetProfiles.PRESET_OLED_SMOOTH.equals(presetId)) {
+                PhotosPatchFeature[] fs = {
+                        PhotosPatchFeature.AMOLED_DARK_THEME,
+                        PhotosPatchFeature.HIGH_REFRESH_RATE,
+                        PhotosPatchFeature.OLED_NIGHT_DIMMER
+                };
+                for (PhotosPatchFeature f : fs) {
+                    if (PhotosSettings.isApplied(f)) {
+                        PhotosSettings.setFeatureToggledOn(f, true);
+                        changed++;
+                    }
+                }
+            } else if (app.zaxor.aurora.AuroraPresetProfiles.PRESET_WORK_FOCUS.equals(presetId)) {
+                PhotosPatchFeature[] fs = {
+                        PhotosPatchFeature.HIDE_STORAGE_PROMOS,
+                        PhotosPatchFeature.HIDE_MEMORIES_NAGS,
+                        PhotosPatchFeature.HIDE_PRINT_SHOP_OFFERS,
+                        PhotosPatchFeature.DISABLE_GRID_VIDEO_AUTOPLAY
+                };
+                for (PhotosPatchFeature f : fs) {
+                    if (PhotosSettings.isApplied(f)) {
+                        PhotosSettings.setFeatureToggledOn(f, true);
+                        changed++;
+                    }
+                }
+            } else if (app.zaxor.aurora.AuroraPresetProfiles.PRESET_BATTERY_SAVER.equals(presetId)) {
+                if (PhotosSettings.isApplied(PhotosPatchFeature.HIGH_REFRESH_RATE)) {
+                    PhotosSettings.setFeatureToggledOn(PhotosPatchFeature.HIGH_REFRESH_RATE, false);
+                    changed++;
+                }
+                if (PhotosSettings.isApplied(PhotosPatchFeature.DISABLE_GRID_VIDEO_AUTOPLAY)) {
+                    PhotosSettings.setFeatureToggledOn(PhotosPatchFeature.DISABLE_GRID_VIDEO_AUTOPLAY, true);
+                    changed++;
+                }
+                if (PhotosSettings.isApplied(PhotosPatchFeature.AMOLED_DARK_THEME)) {
+                    PhotosSettings.setFeatureToggledOn(PhotosPatchFeature.AMOLED_DARK_THEME, true);
+                    changed++;
+                }
+            }
+            return changed;
+        });
+        app.zaxor.aurora.AuroraCrashFlightRecorder.registerIsolator(brand.appName, (ctx, featureId) -> {
+            for (PhotosPatchFeature f : PhotosPatchFeature.values()) {
+                if (f.id.equals(featureId) && PhotosSettings.isApplied(f)) {
+                    PhotosSettings.setFeatureToggledOn(f, false);
+                    return true;
+                }
+            }
+            return false;
+        });
         app.zaxor.aurora.AuroraSupportCenterDialog.registerDiagnosticsProvider(
                 brand.appName,
                 new app.zaxor.aurora.AuroraSupportCenterDialog.SupportDiagnosticsProvider() {
@@ -369,6 +434,7 @@ public final class PhotosSettingsDialog extends Dialog {
         if (id == null) return false;
         switch (id) {
             case "device_profile":
+            case "quota_watchdog":
                 return PhotosSettings.isApplied(PhotosPatchFeature.DEVICE_PROFILE_SPOOF);
             case "timeline":
                 return PhotosSettings.isApplied(PhotosPatchFeature.TIMELINE_FOLDER_FILTER);
@@ -479,6 +545,8 @@ public final class PhotosSettingsDialog extends Dialog {
                         PhotosI18n.hub("sub_swipe_cleaner"), "emerald", "TOOLS", "1"},
                 {"dcim_mode", PhotosI18n.t("DCIM & Backup Cap", "DCIM & Giới hạn Video"),
                         formatBackupCapShort(isViUi()), "blue", "PIXEL_CLOUD", "0"},
+                {"quota_watchdog", PhotosI18n.t("0-MB Quota Watchdog", "Radar 0-MB & Nén Gọn"),
+                        PhotosViewerMoverAndWatchdogEngine.formatCompactWatchdogBadge(host, isViUi()), "emerald", "PIXEL_CLOUD", "0"},
                 {"timeline", PhotosI18n.t("Timeline Filter v2", "Lọc dòng thời gian"),
                         modeLabel + " \u2022 " + PhotosTimelineFilter.getConfiguredFolders().size()
                                 + PhotosI18n.t(" folders", " mục"), "blue", "PIXEL_CLOUD", "0"},
@@ -496,12 +564,18 @@ public final class PhotosSettingsDialog extends Dialog {
                         PhotosI18n.t("Offline #Tags \u2022 Album .ZIP", "#Tag ngoại tuyến \u2022 .ZIP"), "emerald", "PRIVACY", "0"},
                 {"privacy_mosaic", PhotosI18n.t("Privacy Mosaic & ID", "Che mờ & Dấu CCCD"),
                         PhotosI18n.t("Blur \u2022 Blackout \u2022 Stamp", "Che mờ \u2022 Tô đen \u2022 Dấu"), "violet", "PRIVACY", "0"},
-                {"gps_takeout", PhotosI18n.t("GPS Tagger & Takeout", "GPS Riêng Tư & Takeout"),
-                        PhotosI18n.t("Leak \u2022 Batch Tag \u2022 GPX", "Soi lộ \u2022 Gắn GPS \u2022 GPX"), "violet", "PRIVACY", "0"},
+                {"gps_takeout", PhotosI18n.t("Capture Location & GPS", "Vị Trí Chụp & GPS"),
+                        PhotosI18n.t("Photo \u2022 Video \u2022 GIF \u2022 Auto", "Ảnh \u2022 Video \u2022 GIF \u2022 Tự lưu"), "violet", "PRIVACY", "0"},
+                {"receipt_forensic", PhotosI18n.t("Receipt Vault & ELA", "Ví Hóa Đơn & Pháp Y ELA"),
+                        PhotosI18n.t("DQT % \u2022 ELA \u2022 Warranty", "Soi DQT \u2022 ELA \u2022 Bảo hành"), "amber", "PRIVACY", "0"},
                 {"folder_org", PhotosI18n.t(".nomedia & Renamer", "Ẩn .nomedia & Đổi tên"),
                         PhotosI18n.t("SAF Shield \u2022 YYYYMMDD", "Khiên SAF \u2022 Đổi tên loạt"), "amber", "PRIVACY", "0"},
                 {"quick_crop", PhotosI18n.t("Quick Crop & Rotate", "Cắt khung & Xoay nhanh"),
                         PhotosI18n.t("1:1 \u2022 4:5 \u2022 16:9 \u2022 Flip", "Cắt tỉ lệ \u2022 Xoay 90° \u2022 Lật"), "cyan", "MEDIA", "0"},
+                {"trip_burst", PhotosI18n.t("Trip Map & Best-Shot", "Hành Trình & Nét Nhất"),
+                        PhotosI18n.t("ST-DBSCAN \u2022 Burst \u2022 KML", "Chuyến đi \u2022 Liên thanh"), "cyan", "MEDIA", "0"},
+                {"creative_merger", PhotosI18n.t("4K Merger & Film Lab", "Nối 4K, Ghép & Màu Phim"),
+                        PhotosI18n.t("Merge \u2022 B/A \u2022 8 Films", "Nối MP4 \u2022 B/A \u2022 8 màu"), "violet", "MEDIA", "0"},
                 {"compare_loupe", PhotosI18n.t("A/B 8\u00d7 Sync Loupe", "Soi A/B Zoom 8\u00d7"),
                         PhotosI18n.t("Split \u2022 Curtain \u2022 Sharp", "Chia đôi \u2022 Màn kéo \u2022 Nét"), "cyan", "MEDIA", "0"},
                 {"converter", PhotosI18n.t("Convert, GIF & 4K Frame", "Đổi ảnh, GIF & Khung 4K"),
@@ -628,11 +702,11 @@ public final class PhotosSettingsDialog extends Dialog {
 
     private AuroraGraphics.Icon studioIconFor(String id) {
         if ("device_profile".equals(id)) return AuroraGraphics.Icon.SPARKLE;
-        if ("backup_health".equals(id)) return AuroraGraphics.Icon.SHIELD;
-        if ("exif".equals(id) || "privacy_mosaic".equals(id)) return AuroraGraphics.Icon.EYE;
+        if ("backup_health".equals(id) || "quota_watchdog".equals(id)) return AuroraGraphics.Icon.SHIELD;
+        if ("exif".equals(id) || "privacy_mosaic".equals(id) || "receipt_forensic".equals(id)) return AuroraGraphics.Icon.EYE;
         if ("local_vault".equals(id) || "applock".equals(id) || "guest_ambient".equals(id)) return AuroraGraphics.Icon.LOCK;
-        if ("gps_takeout".equals(id)) return AuroraGraphics.Icon.MAP;
-        if ("viewer".equals(id) || "motion_hdr".equals(id) || "converter".equals(id)) return AuroraGraphics.Icon.VIDEO;
+        if ("gps_takeout".equals(id) || "trip_burst".equals(id)) return AuroraGraphics.Icon.MAP;
+        if ("viewer".equals(id) || "motion_hdr".equals(id) || "converter".equals(id) || "creative_merger".equals(id)) return AuroraGraphics.Icon.VIDEO;
         if ("compare_loupe".equals(id) || "offline_search".equals(id)) return AuroraGraphics.Icon.SEARCH;
         if ("icon_studio".equals(id) || "qr_palette".equals(id)) return AuroraGraphics.Icon.PALETTE;
         if ("profiles".equals(id) || "swipe_cleaner".equals(id)) return AuroraGraphics.Icon.BOLT;
@@ -993,6 +1067,14 @@ public final class PhotosSettingsDialog extends Dialog {
             PhotosSmartExportEngine.openSmartExportMenu(host);
         } else if ("gps_takeout".equals(id)) {
             PhotosTakeoutAndGpsEngine.openTakeoutAndGpsMenu(host);
+        } else if ("quota_watchdog".equals(id)) {
+            PhotosViewerMoverAndWatchdogEngine.openQuotaWatchdogAndOptimizerStudio(host);
+        } else if ("trip_burst".equals(id)) {
+            PhotosTripAndBurstEngine.openTripAndBurstStudio(host);
+        } else if ("creative_merger".equals(id)) {
+            PhotosCreativeCollageAndMergerEngine.openCreativeStudio(host);
+        } else if ("receipt_forensic".equals(id)) {
+            PhotosReceiptAndForensicEngine.openReceiptAndForensicStudio(host);
         } else if ("folder_org".equals(id)) {
             PhotosFolderOrganizerEngine.openOrganizerStudio(host);
         } else if ("backup_health".equals(id)) {

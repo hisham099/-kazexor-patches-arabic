@@ -27,7 +27,10 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import org.w3c.dom.Document
 import org.w3c.dom.Element
 import java.util.Locale
@@ -671,5 +674,84 @@ internal object PhotosPatchKernel {
             cursor = def.superclass
         }
         return false
+    }
+
+    /**
+     * Structurally locates Google Photos's cloud backup Uploader constructor (matched strictly by
+     * its 3 diagnostic strings, zero hardcoded obfuscation) and inserts a 2-instruction upload-URI
+     * hook immediately before storing the upload payload {@code Uri} field.
+     *
+     * <p>Because original-file deduplication continues reading the original {@code Uri} while the
+     * upload stream, byte length ({@code X-Upload-Content-Length}), SHA-1, and CRC-32C are computed
+     * from the returned upload {@code Uri}, newly captured photos/videos/PNGs/WebPs missing GPS can
+     * receive authentic live GPS coordinates automatically before hitting Google Photos Cloud with
+     * zero checksum mismatches and zero Scoped Storage prompts.
+     */
+    fun bindUploadGeoUriInterceptor(
+        hookClass: String,
+        hookMethod: String,
+    ): Int {
+        val candidateTypes = mutableListOf<String>()
+        classDefForEach { cls ->
+            if (cls.type.startsWith(EXTENSION_PREFIX)) return@classDefForEach
+            val hasUploaderCtor = cls.methods.any { m ->
+                if (m.name != "<init>" || m.parameterTypes.size != 1 || m.returnType != "V") return@any false
+                val insns = m.implementation?.instructions ?: return@any false
+                var hasStreamNull = false
+                var hasFingerprintErr = false
+                var hasMismatchErr = false
+                for (insn in insns) {
+                    val s = insn.photosStringRef() ?: continue
+                    if (s == "Stream is null") hasStreamNull = true
+                    else if (s == "Unable to calculate media fingerprint, uri=%s") hasFingerprintErr = true
+                    else if (s == "The requested fingerprint doesn't match the contents of the file") hasMismatchErr = true
+                }
+                hasStreamNull && hasFingerprintErr && hasMismatchErr
+            }
+            if (hasUploaderCtor) candidateTypes += cls.type
+        }
+
+        var bound = 0
+        for (clsType in candidateTypes) {
+            val mutCls = mutableClassDefBy(clsType)
+            for (m in mutCls.methods) {
+                if (m.name != "<init>" || m.parameterTypes.size != 1 || m.returnType != "V") continue
+                val insns = m.implementation?.instructions?.toList() ?: continue
+                val scanLim = minOf(insns.size, 24)
+                var ctxReg = -1
+                var uriReg = -1
+                var insertIdx = -1
+                for (i in 0 until scanLim) {
+                    val insn = insns[i]
+                    if (insn.opcode == Opcode.IGET_OBJECT && insn is TwoRegisterInstruction && insn is ReferenceInstruction) {
+                        val fr = insn.reference as? FieldReference ?: continue
+                        if (ctxReg < 0 && fr.type == "Landroid/content/Context;" && insn.registerA < 16) {
+                            ctxReg = insn.registerA
+                        } else if (fr.type == "Landroid/net/Uri;" && insn.registerA < 16 && i + 1 < scanLim) {
+                            val next = insns[i + 1]
+                            if (next.opcode == Opcode.IPUT_OBJECT && next is TwoRegisterInstruction && next is ReferenceInstruction) {
+                                val nfr = next.reference as? FieldReference
+                                if (nfr != null && nfr.definingClass == clsType && nfr.type == "Landroid/net/Uri;" && next.registerA == insn.registerA) {
+                                    uriReg = insn.registerA
+                                    insertIdx = i + 1
+                                    break
+                                }
+                            }
+                        }
+                    }
+                }
+                if (ctxReg in 0..15 && uriReg in 0..15 && insertIdx > 0) {
+                    m.addInstructions(
+                        insertIdx,
+                        """
+                            invoke-static { v$ctxReg, v$uriReg }, $hookClass->$hookMethod(Landroid/content/Context;Landroid/net/Uri;)Landroid/net/Uri;
+                            move-result-object v$uriReg
+                        """.trimIndent(),
+                    )
+                    bound++
+                }
+            }
+        }
+        return bound
     }
 }

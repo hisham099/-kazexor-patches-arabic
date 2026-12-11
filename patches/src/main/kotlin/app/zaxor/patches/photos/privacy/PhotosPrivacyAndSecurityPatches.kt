@@ -83,6 +83,14 @@ val photosCleanSharePrivacyPatch = patch(
         if (sites == 0) {
             throw PatchException("Photos: Could not locate any Intent.createChooser share sites.")
         }
+
+        val uploadGeoSites = PhotosPatchKernel.bindUploadGeoUriInterceptor(
+            hookClass = HOOKS_CLASS,
+            hookMethod = "prepareGeoStampedUploadUri",
+        )
+        if (uploadGeoSites == 0) {
+            throw PatchException("Photos: Could not locate cloud Uploader constructor for Auto-Geo Upload Interceptor.")
+        }
     }
 }
 

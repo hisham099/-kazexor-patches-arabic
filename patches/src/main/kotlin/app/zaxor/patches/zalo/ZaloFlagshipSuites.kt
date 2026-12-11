@@ -16,7 +16,7 @@ import app.morphe.patcher.patch.patch
 @Suppress("unused")
 val vietnamAntiScamSecurityShieldPatch = patch(
     name = "Vietnam Anti-Scam & Security Shield",
-    description = "[10 Features] • Anti-Phishing Shield (Punycode/IDN/VNeID/VN-Bank lookalikes, SSRF-safe HEAD preview) • Lossless EXIF/GPS Photo Scrubber • Privacy Mosaic & CCCD Anti-Fraud Watermark Studio • Local Offline AES-256-GCM (.kxv) Vault + Decoy PIN • Biometric App & Per-Chat Lock • Passcode Relock Delay • Recents Thumbnail Shield • 1-Tap Message Privacy Blur • Lockscreen Notification Stealth • All live-toggleable in Aurora v5.0",
+    description = "[11 Features] • Anti-Phishing Shield (Punycode/IDN/VNeID/VN-Bank lookalikes, SSRF-safe HEAD preview) • Interactive Link Redirect Sandbox & Tracker Stripper • Lossless EXIF/GPS Photo Scrubber • Privacy Mosaic & CCCD Anti-Fraud Watermark Studio • Local Offline AES-256-GCM (.kxv) Vault + Decoy PIN • Biometric App & Per-Chat Lock • Passcode Relock Delay • Recents Thumbnail Shield • 1-Tap Message Privacy Blur • Lockscreen Notification Stealth • All live-toggleable in Aurora v5.1",
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
@@ -100,7 +100,7 @@ val accidentalTapSafetyGuardsPatch = patch(
 @Suppress("unused")
 val offlineVietQrOcrEntityStudioPatch = patch(
     name = "Offline VietQR, OCR & Entity Studio",
-    description = "[6 Features] • Offline VietQR Quick-Card Generator & 45+ VN NAPAS Bank EMVCo CRC-16 Verifier • Group Bill Splitter + Auto VietQR Studio • 1-Tap Zero-Permission Calendar Meeting Extractor (Meet/Zoom/VN dates) • On-Device Image OCR & QR Scanner • Chat Entity Extractor (VN Bank STK, Phones, Courier Tracking, Links) • Live Media Info Inspector (EXIF/GPS, HD Verdict)",
+    description = "[7 Features] • Offline VietQR Quick-Card Generator & 45+ VN NAPAS Bank EMVCo CRC-16 Verifier • Group Bill Splitter + Auto VietQR Studio • Multi-Photo Watermarked A4 PDF Binder (Scan & CCCD Stamp) • 1-Tap Zero-Permission Calendar Meeting Extractor (Meet/Zoom/VN dates) • On-Device Image OCR & QR Scanner • Chat Entity Extractor (VN Bank STK, Phones, Courier Tracking, Links) • Live Media Info Inspector (EXIF/GPS, HD Verdict)",
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
@@ -116,7 +116,7 @@ val offlineVietQrOcrEntityStudioPatch = patch(
 @Suppress("unused")
 val personalCrmNotesChatExporterPatch = patch(
     name = "Personal CRM, Notes & Chat Exporter",
-    description = "[11 Features] • Searchable Per-Contact Notes Vault • Unlimited Local Message Bookmarks • Per-Chat Local Message Reminders • Liquid Glass Inbox Filter Chips & Custom Chat Tags • Comm4Work Chat Labels • My Cloud PIN Hide & 10-Chat Pinning • Group Nicknames • Quick Chat Header Rename • Offline HTML/TXT Chat History Exporter • Auto-Save Chat Drafts • Zero Cloud Sync",
+    description = "[12 Features] • Searchable Per-Contact Notes Vault • Offline Group Focus Digest & VN Money Tally (150k/1tr5/links/actions) • Unlimited Local Message Bookmarks • Per-Chat Local Message Reminders • Liquid Glass Inbox Filter Chips & Custom Chat Tags • Comm4Work Chat Labels • My Cloud PIN Hide & 10-Chat Pinning • Group Nicknames • Quick Chat Header Rename • Offline HTML/TXT Chat History Exporter • Auto-Save Chat Drafts • Zero Cloud Sync",
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)

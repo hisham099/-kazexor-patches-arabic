@@ -65,6 +65,13 @@ public final class PhotosSettings {
     public static final String KEY_CAST_GUARD_MODE = "photos_cast_guard_mode";
     public static final String KEY_SCREENSHOT_EXPIRE_DAYS = "photos_screenshot_expire_days";
     public static final String KEY_PHOTO_TAGS_JSON = "photos_offline_tags_json";
+    public static final String KEY_GEO_AUTO_STAMP = "photos_geo_auto_stamp";
+    public static final String KEY_GEO_PRESERVE_ON_EXPORT = "photos_geo_preserve_on_export";
+    public static final String KEY_GEO_PIN_LAT = "photos_geo_pin_lat";
+    public static final String KEY_GEO_PIN_LON = "photos_geo_pin_lon";
+    public static final String KEY_GEO_PIN_PLACE = "photos_geo_pin_place";
+    public static final String KEY_GEO_LAST_LIVE_JSON = "photos_geo_last_live_json";
+    public static final String KEY_RECEIPT_LEDGER_JSON = "photos_receipt_ledger_json";
 
     // Security keys strictly excluded from JSON export/import & preserved across reset/profiles.
     private static final Set<String> NON_EXPORTABLE_KEYS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
@@ -79,6 +86,7 @@ public final class PhotosSettings {
             KEY_PIN_LOCKOUT_BOOT,
             KEY_PIN_LOCKOUT_WALL_MS,
             KEY_PIN_LOCKOUT_DUR_MS,
+            KEY_GEO_LAST_LIVE_JSON,
             "feat_" + PhotosPatchFeature.BIOMETRIC_APP_LOCK.id,
             "feat_" + PhotosPatchFeature.PRIVACY_RECENTS_SHIELD.id
     )));
@@ -101,6 +109,10 @@ public final class PhotosSettings {
             KEY_DEVICE_PROFILE,
             KEY_HIDDEN_NAV_TABS,
             KEY_PHOTO_TAGS_JSON,
+            KEY_GEO_PIN_LAT,
+            KEY_GEO_PIN_LON,
+            KEY_GEO_PIN_PLACE,
+            KEY_RECEIPT_LEDGER_JSON,
             PhotosTimelineFilter.KEY_MODE,
             PhotosTimelineFilter.KEY_FOLDERS
     )));
@@ -117,6 +129,8 @@ public final class PhotosSettings {
         bools.add(KEY_VIDEO_AUTO_LANDSCAPE);
         bools.add(KEY_BACKUP_CHARGING_ONLY);
         bools.add(KEY_BACKUP_BLOCK_METERED_ROAMING);
+        bools.add(KEY_GEO_AUTO_STAMP);
+        bools.add(KEY_GEO_PRESERVE_ON_EXPORT);
         for (PhotosPatchFeature f : PhotosPatchFeature.values()) {
             String key = "feat_" + f.id;
             if (!NON_EXPORTABLE_KEYS.contains(key)) {
@@ -583,6 +597,103 @@ public final class PhotosSettings {
         }
     }
 
+    public static boolean isGeoAutoStampEnabled() {
+        SharedPreferences sp = prefs;
+        return sp == null || sp.getBoolean(KEY_GEO_AUTO_STAMP, true);
+    }
+
+    public static void setGeoAutoStampEnabled(boolean enabled) {
+        SharedPreferences sp = prefs;
+        if (sp != null) {
+            sp.edit().putBoolean(KEY_GEO_AUTO_STAMP, enabled).apply();
+        }
+    }
+
+    public static boolean isGeoPreserveOnExportEnabled() {
+        SharedPreferences sp = prefs;
+        return sp == null || sp.getBoolean(KEY_GEO_PRESERVE_ON_EXPORT, true);
+    }
+
+    public static void setGeoPreserveOnExportEnabled(boolean enabled) {
+        SharedPreferences sp = prefs;
+        if (sp != null) {
+            sp.edit().putBoolean(KEY_GEO_PRESERVE_ON_EXPORT, enabled).apply();
+        }
+    }
+
+    public static String getGeoPinLat() {
+        SharedPreferences sp = prefs;
+        return sp != null ? sp.getString(KEY_GEO_PIN_LAT, "") : "";
+    }
+
+    public static String getGeoPinLon() {
+        SharedPreferences sp = prefs;
+        return sp != null ? sp.getString(KEY_GEO_PIN_LON, "") : "";
+    }
+
+    public static String getGeoPinPlace() {
+        SharedPreferences sp = prefs;
+        return sp != null ? sp.getString(KEY_GEO_PIN_PLACE, "") : "";
+    }
+
+    public static void setGeoPin(double lat, double lon, String placeLabel) {
+        SharedPreferences sp = prefs;
+        if (sp == null) return;
+        if (Double.isNaN(lat) || Double.isNaN(lon)
+                || Math.abs(lat) > 90.0 || Math.abs(lon) > 180.0
+                || (Math.abs(lat) < 1e-6 && Math.abs(lon) < 1e-6)) {
+            sp.edit()
+                    .remove(KEY_GEO_PIN_LAT)
+                    .remove(KEY_GEO_PIN_LON)
+                    .remove(KEY_GEO_PIN_PLACE)
+                    .apply();
+            return;
+        }
+        String safePlace = placeLabel != null ? placeLabel.trim() : "";
+        if (safePlace.length() > 160) safePlace = safePlace.substring(0, 160);
+        sp.edit()
+                .putString(KEY_GEO_PIN_LAT, String.format(java.util.Locale.US, "%.6f", lat))
+                .putString(KEY_GEO_PIN_LON, String.format(java.util.Locale.US, "%.6f", lon))
+                .putString(KEY_GEO_PIN_PLACE, safePlace)
+                .apply();
+    }
+
+    public static void clearGeoPin() {
+        SharedPreferences sp = prefs;
+        if (sp != null) {
+            sp.edit()
+                    .remove(KEY_GEO_PIN_LAT)
+                    .remove(KEY_GEO_PIN_LON)
+                    .remove(KEY_GEO_PIN_PLACE)
+                    .apply();
+        }
+    }
+
+    public static String getGeoLastLiveJson() {
+        SharedPreferences sp = prefs;
+        return sp != null ? sp.getString(KEY_GEO_LAST_LIVE_JSON, "") : "";
+    }
+
+    public static void setGeoLastLiveJson(String json) {
+        SharedPreferences sp = prefs;
+        if (sp != null && json != null && json.length() <= 4096) {
+            sp.edit().putString(KEY_GEO_LAST_LIVE_JSON, json).apply();
+        }
+    }
+
+    public static String getReceiptLedgerJson() {
+        SharedPreferences sp = prefs;
+        String raw = sp != null ? sp.getString(KEY_RECEIPT_LEDGER_JSON, "[]") : "[]";
+        return raw != null && !raw.isEmpty() ? raw : "[]";
+    }
+
+    public static void setReceiptLedgerJson(String json) {
+        SharedPreferences sp = prefs;
+        if (sp != null && json != null && json.length() <= 48 * 1024) {
+            sp.edit().putString(KEY_RECEIPT_LEDGER_JSON, json).apply();
+        }
+    }
+
     public static Set<String> getHiddenNavTabs() {
         SharedPreferences sp = prefs;
         String def = BUILD_DEFAULTS.getOrDefault(KEY_HIDDEN_NAV_TABS, PhotosBottomNavController.TAB_ASK);
@@ -860,6 +971,19 @@ public final class PhotosSettings {
                             } else if (KEY_PHOTO_TAGS_JSON.equals(k)) {
                                 if (sv.length() <= 32 * 1024 && sv.trim().startsWith("{")) {
                                     ed.putString(k, sv.trim());
+                                }
+                            } else if (KEY_GEO_PIN_LAT.equals(k) || KEY_GEO_PIN_LON.equals(k)) {
+                                String trimmed = sv.trim();
+                                if (trimmed.isEmpty() || trimmed.matches("[+-]?\\d{1,3}(?:\\.\\d{1,8})?")) {
+                                    ed.putString(k, trimmed);
+                                }
+                            } else if (KEY_GEO_PIN_PLACE.equals(k)) {
+                                String trimmed = sv.trim();
+                                ed.putString(k, trimmed.length() > 160 ? trimmed.substring(0, 160) : trimmed);
+                            } else if (KEY_RECEIPT_LEDGER_JSON.equals(k)) {
+                                String trimmed = sv.trim();
+                                if (trimmed.length() <= 48 * 1024 && trimmed.startsWith("[")) {
+                                    ed.putString(k, trimmed);
                                 }
                             } else if (KEY_DEVICE_PROFILE.equals(k)) {
                                 ed.putString(k, PhotosDeviceProfileEngine.normalizeProfileId(sv));

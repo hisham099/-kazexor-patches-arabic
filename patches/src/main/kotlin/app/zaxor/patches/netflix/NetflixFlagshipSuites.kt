@@ -97,7 +97,7 @@ import app.zaxor.patches.netflix.shared.NetflixConstants.EXTENSION_FILE
 @Suppress("unused")
 val netflixCoreHubSuitePatch = patch(
     name = "Netflix X0R Core & Aurora Hub",
-    description = "[7 Features] • Widevine-L1 Safe Clean-Room Native Launch Guard (libkxguard.so 16 KB BTI/PAC) • Aurora X0R v5.0 Spatial Glass Fullscreen Hub (222+ langs, Dual When ON/OFF cards) • 1-Tap Safe Mode • Live Hook Health & CrashGuard • Portable .kxprof Backup • Bypass Forced Update • Symlink-Safe Storage & Artwork Cache Cleaner",
+    description = "[10 Features] • Widevine-L1 Safe Clean-Room Native Launch Guard (libkxguard.so 16 KB BTI/PAC) • Aurora X0R v5.1 Spatial Glass Fullscreen Hub (222+ langs, Dual When ON/OFF cards) • 1-Tap Smart Scenarios & Undo • 1-Tap Safe Mode • Live Hook Health & Crash Flight Recorder • Opt-In X0R Update Radar • Portable .kxprof Backup • Bypass Forced Update • Symlink-Safe Storage & Artwork Cache Cleaner",
     default = true,
 ) {
     category(CATEGORY_SETTINGS)
@@ -158,7 +158,7 @@ val netflixCodecsHdrSuitePatch = patch(
 @Suppress("unused")
 val netflixSmartSkipBingeSuitePatch = patch(
     name = "Smart Skip, Autoplay & Binge Controls",
-    description = "[7 Features] • Auto-Skip Intros, Recaps & Credits • Control Trailer & Next-Episode Autoplay • Disable Pause Timeout • Disable Post-Play Credit Shrink • Skip 'Are you still watching?' Prompt • Hide Content Advisory & Rating Badge • Local Watch-Time Binge Guard",
+    description = "[8 Features] • Auto-Skip Intros, Recaps & Credits • Control Trailer & Next-Episode Autoplay • Disable Pause Timeout • Disable Post-Play Credit Shrink • Skip 'Are you still watching?' Prompt • Hide Content Advisory & Rating Badge • Local Watch-Time Binge Guard • 7-Day Watch Sparkline & Bedtime Pacer",
     default = true,
 ) {
     category(CATEGORY_PLAYBACK)
@@ -178,7 +178,7 @@ val netflixSmartSkipBingeSuitePatch = patch(
 @Suppress("unused")
 val netflixPlayerToolboxSuitePatch = patch(
     name = "Player X0R Toolbox, Speed & Bookmarks",
-    description = "[8 Features] • Draggable Spatial Glass In-Player X0R Quick Toolbox • Precision A-B Dialogue Loop • 32 Timestamped Scene Bookmarks • Expanded & Persistent Playback Speed • Custom Hold-to-Speedup Rate • Custom Double-Tap Seek Step • Custom Player Controls Auto-Hide Timeout • Keep Screen Awake, Sleep Timer & Hide Player Overlay Buttons",
+    description = "[10 Features] • Draggable Spatial Glass In-Player X0R Quick Toolbox • Precision A-B Dialogue Loop • Language Learning Quote Study Lab (1-Tap -3s @ 0.75x Slow Replay + Anki .csv Export) • Per-Title Player Profile Memory (LRU 200) • 32 Timestamped Scene Bookmarks • Expanded & Persistent Playback Speed • Custom Hold-to-Speedup Rate • Custom Double-Tap Seek Step • Custom Player Controls Auto-Hide Timeout • Keep Screen Awake, Sleep Timer & Hide Player Overlay Buttons",
     default = true,
 ) {
     category(CATEGORY_PLAYBACK)

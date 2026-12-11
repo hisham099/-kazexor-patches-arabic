@@ -319,7 +319,7 @@
     },
     {
       "name": "Analog Film, 3D LUT & Optical FX Studio",
-      "description": "[8 Features] • 15 Real-Time GPU iOS/Film Filters • Live Viewfinder Pro Color Tone & LUT Preview • Custom .cube 3D LUT Cinema Grading • CineStill 800T Halation, Light Leaks & RGB FX • 0.5x Fisheye, Bokeh & Auto-HDR • Pro-Mist Glow & Leica Frames • Retro Film Date Stamp • Real EXIF Camera Metadata & Signature",
+      "description": "[10 Features] • 15 Real-Time GPU iOS/Film Filters • Fujifilm-Style Film Recipe Book (8 Curated Looks + .kxfilm Share Codes) • Laplacian Best-Shot Sharpness Ranker • Live Viewfinder Pro Color Tone & LUT Preview • Custom .cube 3D LUT Cinema Grading • CineStill 800T Halation, Light Leaks & RGB FX • 0.5x Fisheye, Bokeh & Auto-HDR • Pro-Mist Glow & Leica Frames • Retro Film Date Stamp • Real EXIF Camera Metadata & Signature",
       "default": true,
       "category": "Camera & Media",
       "compatiblePackages": [
@@ -1077,7 +1077,7 @@
     },
     {
       "name": "Friend Radar, Wrapped & Memories Studio",
-      "description": "[8 Features] • Offline Ghost Friends Activity Radar • Locket Wrapped Stats & Charts • Memories Calendar, Favorites & Streak Guard • Scheduled Locket Queue & Reminders • 3D QR Friend Code & Scanner • Unlock Groups Chat & Rollcall • Display @Handles in Friend Lists • Cached @Username Lookup Fallback",
+      "description": "[9 Features] • Offline Ghost Friends Activity Radar • Locket Wrapped Stats & Charts • Monthly & Bestie Collage Poster Maker (Polaroid 3x3 / 9:16 Story / 35mm Film Strip) • Memories Calendar, Favorites & Streak Guard • Scheduled Locket Queue & Reminders • 3D QR Friend Code & Scanner • Unlock Groups Chat & Rollcall • Display @Handles in Friend Lists • Cached @Username Lookup Fallback",
       "default": true,
       "category": "Widgets & Tools",
       "compatiblePackages": [
@@ -1572,7 +1572,7 @@
     },
     {
       "name": "Locket X0R Core & Aurora Hub",
-      "description": "[8 Features] • Firebase Release Signature Compatibility • Aurora X0R v5.0 Spatial Glass Hub (222+ langs, Dual When ON/OFF cards) • 1-Tap Safe Mode • Live Hook Health & CrashGuard • Portable .kxprof Backup • Live Remote Config Flag Inspector • Native UI Polish & Upload Size HUD • Forced-Update Skip & Always Show Email Sign-In",
+      "description": "[11 Features] • Firebase Release Signature Compatibility • Aurora X0R v5.1 Spatial Glass Hub (222+ langs, Dual When ON/OFF cards) • 1-Tap Smart Scenarios & Undo • 1-Tap Safe Mode • Live Hook Health & Crash Flight Recorder • Opt-In X0R Update Radar • Portable .kxprof Backup • Live Remote Config Flag Inspector • Native UI Polish & Upload Size HUD • Forced-Update Skip & Always Show Email Sign-In",
       "default": true,
       "category": "Settings",
       "compatiblePackages": [
@@ -1640,7 +1640,7 @@
     },
     {
       "name": "Netflix X0R Core & Aurora Hub",
-      "description": "[7 Features] • Widevine-L1 Safe Clean-Room Native Launch Guard (libkxguard.so 16 KB BTI/PAC) • Aurora X0R v5.0 Spatial Glass Fullscreen Hub (222+ langs, Dual When ON/OFF cards) • 1-Tap Safe Mode • Live Hook Health & CrashGuard • Portable .kxprof Backup • Bypass Forced Update • Symlink-Safe Storage & Artwork Cache Cleaner",
+      "description": "[10 Features] • Widevine-L1 Safe Clean-Room Native Launch Guard (libkxguard.so 16 KB BTI/PAC) • Aurora X0R v5.1 Spatial Glass Fullscreen Hub (222+ langs, Dual When ON/OFF cards) • 1-Tap Smart Scenarios & Undo • 1-Tap Safe Mode • Live Hook Health & Crash Flight Recorder • Opt-In X0R Update Radar • Portable .kxprof Backup • Bypass Forced Update • Symlink-Safe Storage & Artwork Cache Cleaner",
       "default": true,
       "category": "Settings",
       "compatiblePackages": [
@@ -1714,7 +1714,7 @@
     },
     {
       "name": "Offline VietQR, OCR & Entity Studio",
-      "description": "[6 Features] • Offline VietQR Quick-Card Generator & 45+ VN NAPAS Bank EMVCo CRC-16 Verifier • Group Bill Splitter + Auto VietQR Studio • 1-Tap Zero-Permission Calendar Meeting Extractor (Meet/Zoom/VN dates) • On-Device Image OCR & QR Scanner • Chat Entity Extractor (VN Bank STK, Phones, Courier Tracking, Links) • Live Media Info Inspector (EXIF/GPS, HD Verdict)",
+      "description": "[7 Features] • Offline VietQR Quick-Card Generator & 45+ VN NAPAS Bank EMVCo CRC-16 Verifier • Group Bill Splitter + Auto VietQR Studio • Multi-Photo Watermarked A4 PDF Binder (Scan & CCCD Stamp) • 1-Tap Zero-Permission Calendar Meeting Extractor (Meet/Zoom/VN dates) • On-Device Image OCR & QR Scanner • Chat Entity Extractor (VN Bank STK, Phones, Courier Tracking, Links) • Live Media Info Inspector (EXIF/GPS, HD Verdict)",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -1850,7 +1850,7 @@
     },
     {
       "name": "Personal CRM, Notes & Chat Exporter",
-      "description": "[11 Features] • Searchable Per-Contact Notes Vault • Unlimited Local Message Bookmarks • Per-Chat Local Message Reminders • Liquid Glass Inbox Filter Chips & Custom Chat Tags • Comm4Work Chat Labels • My Cloud PIN Hide & 10-Chat Pinning • Group Nicknames • Quick Chat Header Rename • Offline HTML/TXT Chat History Exporter • Auto-Save Chat Drafts • Zero Cloud Sync",
+      "description": "[12 Features] • Searchable Per-Contact Notes Vault • Offline Group Focus Digest & VN Money Tally (150k/1tr5/links/actions) • Unlimited Local Message Bookmarks • Per-Chat Local Message Reminders • Liquid Glass Inbox Filter Chips & Custom Chat Tags • Comm4Work Chat Labels • My Cloud PIN Hide & 10-Chat Pinning • Group Nicknames • Quick Chat Header Rename • Offline HTML/TXT Chat History Exporter • Auto-Save Chat Drafts • Zero Cloud Sync",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -1884,7 +1884,7 @@
     },
     {
       "name": "Photos X0R settings hub",
-      "description": "[26 Quick Studios] • Aurora X0R v5.0 Spatial Glass Hub (222+ langs/17 RTL, Dual When ON/OFF cards, Safe Mode, Hook Health, .kxprof Backup) • Storage Hygiene (3-Zone SHA-256 Duplicates, dHash Blur/Similar, Corrupt Sweeper, Heavy Videos, System Trash) • Privacy Mosaic & CCCD Watermark • RAW .dng Orphan Guard • Photos Wrapped • 4-Corner PDF Doc Scanner • 8x A/B Loupe • Target-KB Compressor & Stitcher • Takeout JSON->EXIF & GPS Home-Leak Auditor • .nomedia Shield & Batch Renamer • Motion & Ultra HDR Lab • Batch EXIF Date Fixer & Film Frames • Local AES-256 .kxv Vault + Decoy PIN • HEIC->JPEG / Mute / .m4a / 4K Frame Grabber • Backup Dry-Run & MicroG Health Monitor",
+      "description": "[28 Quick Studios] • Aurora X0R v5.1 Spatial Glass Hub (222+ langs/17 RTL, Dual When ON/OFF cards, 1-Tap Smart Scenarios & Undo, Safe Mode, Crash Flight Recorder, Update Radar, .kxprof Backup) • Universal Capture Location Engine (JPEG/MP4/PNG/WebP/GIF) & Real-Time Auto-Geo Upload Interceptor • Hardware Target-MB Video Compressor (MediaCodec + Keep GPS) • Storage Hygiene (3-Zone SHA-256 Duplicates, dHash Blur/Similar, Corrupt Sweeper, Heavy Videos, System Trash) • Privacy Mosaic & CCCD Watermark • RAW .dng Orphan Guard • Photos Wrapped • 4-Corner PDF Doc Scanner • 8x A/B Loupe • Target-KB Compressor & Stitcher • Takeout JSON->EXIF & GPS Home-Leak Auditor • .nomedia Shield & Batch Renamer • Motion & Ultra HDR Lab • Batch EXIF Date Fixer & Film Frames • Local AES-256 .kxv Vault + Decoy PIN • HEIC->JPEG / Mute / .m4a / 4K Frame Grabber • Backup Dry-Run & MicroG Health Monitor",
       "default": true,
       "category": "Settings",
       "compatiblePackages": [
@@ -1924,7 +1924,7 @@
         {
           "key": "defaultLanguage",
           "title": "Default settings language",
-          "description": "Initial language for the Photos X0R in-app Aurora X0R v4 control hub (switchable live anytime).",
+          "description": "Initial language for the Photos X0R in-app Aurora X0R v5.1 control hub (switchable live anytime).",
           "required": true,
           "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "auto",
@@ -1939,7 +1939,7 @@
     },
     {
       "name": "Player X0R Toolbox, Speed & Bookmarks",
-      "description": "[8 Features] • Draggable Spatial Glass In-Player X0R Quick Toolbox • Precision A-B Dialogue Loop • 32 Timestamped Scene Bookmarks • Expanded & Persistent Playback Speed • Custom Hold-to-Speedup Rate • Custom Double-Tap Seek Step • Custom Player Controls Auto-Hide Timeout • Keep Screen Awake, Sleep Timer & Hide Player Overlay Buttons",
+      "description": "[10 Features] • Draggable Spatial Glass In-Player X0R Quick Toolbox • Precision A-B Dialogue Loop • Language Learning Quote Study Lab (1-Tap -3s @ 0.75x Slow Replay + Anki .csv Export) • Per-Title Player Profile Memory (LRU 200) • 32 Timestamped Scene Bookmarks • Expanded & Persistent Playback Speed • Custom Hold-to-Speedup Rate • Custom Double-Tap Seek Step • Custom Player Controls Auto-Hide Timeout • Keep Screen Awake, Sleep Timer & Hide Player Overlay Buttons",
       "default": true,
       "category": "Playback & Controls",
       "compatiblePackages": [
@@ -2347,7 +2347,7 @@
     },
     {
       "name": "Smart Skip, Autoplay & Binge Controls",
-      "description": "[7 Features] • Auto-Skip Intros, Recaps & Credits • Control Trailer & Next-Episode Autoplay • Disable Pause Timeout • Disable Post-Play Credit Shrink • Skip 'Are you still watching?' Prompt • Hide Content Advisory & Rating Badge • Local Watch-Time Binge Guard",
+      "description": "[8 Features] • Auto-Skip Intros, Recaps & Credits • Control Trailer & Next-Episode Autoplay • Disable Pause Timeout • Disable Post-Play Credit Shrink • Skip 'Are you still watching?' Prompt • Hide Content Advisory & Rating Badge • Local Watch-Time Binge Guard • 7-Day Watch Sparkline & Bedtime Pacer",
       "default": true,
       "category": "Playback & Controls",
       "compatiblePackages": [
@@ -2730,7 +2730,7 @@
     },
     {
       "name": "Vietnam Anti-Scam & Security Shield",
-      "description": "[10 Features] • Anti-Phishing Shield (Punycode/IDN/VNeID/VN-Bank lookalikes, SSRF-safe HEAD preview) • Lossless EXIF/GPS Photo Scrubber • Privacy Mosaic & CCCD Anti-Fraud Watermark Studio • Local Offline AES-256-GCM (.kxv) Vault + Decoy PIN • Biometric App & Per-Chat Lock • Passcode Relock Delay • Recents Thumbnail Shield • 1-Tap Message Privacy Blur • Lockscreen Notification Stealth • All live-toggleable in Aurora v5.0",
+      "description": "[11 Features] • Anti-Phishing Shield (Punycode/IDN/VNeID/VN-Bank lookalikes, SSRF-safe HEAD preview) • Interactive Link Redirect Sandbox & Tracker Stripper • Lossless EXIF/GPS Photo Scrubber • Privacy Mosaic & CCCD Anti-Fraud Watermark Studio • Local Offline AES-256-GCM (.kxv) Vault + Decoy PIN • Biometric App & Per-Chat Lock • Passcode Relock Delay • Recents Thumbnail Shield • 1-Tap Message Privacy Blur • Lockscreen Notification Stealth • All live-toggleable in Aurora v5.1",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -2838,7 +2838,7 @@
     },
     {
       "name": "Zalo X0R Core & Aurora Hub",
-      "description": "[8 Features] • ARM64 ELF64 Native Signature Fix • Aurora X0R v5.0 Spatial Glass Hub (222+ langs, Dual When ON/OFF cards) • 1-Tap Safe Mode • Live Hook Health & CrashGuard • Portable .kxprof Backup • Safe Category-Scoped Cache Sweeper • Chat Media Cache Breakdown • Optional Dev Tools Menu",
+      "description": "[11 Features] • ARM64 ELF64 Native Signature Fix • Aurora X0R v5.1 Spatial Glass Hub (222+ langs, Dual When ON/OFF cards) • 1-Tap Smart Scenarios & Undo • 1-Tap Safe Mode • Live Hook Health & Crash Flight Recorder • Opt-In X0R Update Radar • Portable .kxprof Backup • Safe Category-Scoped Cache Sweeper • Chat Media Cache Breakdown • Optional Dev Tools Menu",
       "default": true,
       "category": null,
       "compatiblePackages": [
