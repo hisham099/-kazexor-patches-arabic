@@ -1,6 +1,33 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.102.0** (`main`) · **71 patches** across **4 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.103.0-dev.1** (`dev`) · **87 patches** across **5 apps** · back to [README](README.md)
+
+---
+
+## Google Maps (com.google.android.apps.maps)
+
+<img src="https://publicmetadata.co.uk/com.google.android.apps.maps" width="48" height="48" alt="">
+
+**Supported versions:** `26.49.00.1032234246`
+
+| Patch | Details |
+|---|---|
+| **Cockpit Display, 120Hz Refresh, Night-Vision &amp; Thermal Lab** | [11 Features] • Unlock Max 120Hz/144Hz Display Mode • Keep Screen Awake • Brightness Boost &amp; Scheduled Auto Night Dimmer • Cockpit Night-Vision Tint &amp; Tunnel Auto-Dimmer • Touch-Passthrough Night OLED HUD Comfort Veil • WCAG AAA High-Contrast Turn Cards • Orientation Lock &amp; Immersive Mode • Custom UI Font Scale &amp; DPI • Battery Thermal Shield &amp; Nav Frame Pacing Governor • Battery-Saver GPS Accuracy Pill • Mute Map UI Haptics |
+| **Fuel/EV Range Guardian, Trip Computer &amp; Split-Fare Studio** | [3 Features] • 100% Offline Trip Computer (Haversine Distance, Moving Time, Avg/Max Speed, Fuel/EV Cost in VND/USD/EUR) • Fuel Tank &amp; EV Battery Range Reserve Guardian (-15% Safety Buffer &amp; GREEN/AMBER/RED Pit-Stop Alert) • Toll &amp; Split-Fare Receipt Calculator (1–20 Riders) + 6-Item Pre-Drive Safety Checklist |
+| **Live GPS Cockpit HUD, Altitude/Slope &amp; Speed Limit Suite** | [4 Features] • Real-Time Floating GPS Speed &amp; Compass HUD (km/h &amp; mph) • EMA-Smoothed Altitude, Road Grade % &amp; Steep Mountain Pass Warning (&gt;= 8%) • Configurable Personal Speed Limit Alert • Driving Fatigue &amp; Break Reminder Guard |
+| **Maps X0R Aurora v5.1 Hub &amp; Android 18 Guard** | [8 Features] • 100% Clean-Room Application Lifecycle Bootstrap (Zero Obfuscated Anchors) • Android 15–18 Beta Edge-to-Edge, PendingIntent &amp; Receiver Guard • Aurora X0R v5.1 Spatial Glass Hub (248 Locales / 17 RTL) • Draggable Floating X0R Hub Pill &amp; zaxor-maps://settings Deep Link • 1-Tap Smart Scenarios &amp; Undo • 1-Tap Safe Mode &amp; Crash Flight Recorder • Portable .kxprof &amp; SAF JSON Backup • Opt-In X0R Update Radar &amp; PII-Redacted Diagnostics<br><sub>Options: Default Hub language</sub> |
+| **Maps X0R Custom App Name &amp; Vector Adaptive Icon Studio** | [2 Features] • Split-Safe Custom Launcher Name (Default: Maps X0R) • 6 Original KazeXor Geometric VectorDrawable Adaptive Icons (Obsidian Compass, Emerald Route, Neon Pin, Cyber Radar, Midnight OLED, Classic Light — Opt-in)<br><sub>Options: Custom launcher name, Original KazeXor vector launcher icon</sub> |
+| **Maps X0R GmsCore / MicroG-RE Compatibility Bridge** | [3 Features] • 100% Clean-Room GMS Package &amp; Content-Authority Router for ReVanced GmsCore / MicroG-RE • Injects Scoped &lt;queries&gt; &amp; MicroG Metadata Without Root • Preserves Non-Root Side-by-Side Compatibility (Opt-in) |
+| **Maps X0R HTTPS Proxy &amp; User CA Certificate Trust** | [1 Feature] • Configures Android network_security_config to Trust User-Installed CA Certificates (overridePins=true) for AdGuard HTTPS Filtering or Local Proxies Without Root (Opt-in) |
+| **Maps X0R Play Store Auto-Update Version Lock** | [1 Feature] • Sets Manifest android:versionCode to Max Int (or Custom) to Block Unwanted Play Store / Aurora Store Overwrites (Opt-in)<br><sub>Options: Manifest versionCode</sub> |
+| **Maps X0R Side-by-Side Clone Package** | [3 Features] • 100% Clean-Room Coexistence Alongside Preinstalled System Google Maps (Essential on Pixel / Android 15–18) • Relocates Package, Authorities, Custom Permissions, Process Names, Activity-Aliases &amp; Android 13–18 DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION • Rewrites Matching Authority String Literals in DEX<br><sub>Options: Clone package name</sub> |
+| **Navigation Window, PiP, Live-Update &amp; Audio/TTS Pro** | [5 Features] • Live Toggleable Picture-in-Picture (PiP) Guard • Suppress Live Update Ongoing Notification • Navigation Audio Channel Router • TTS Warmup &amp; Synthesized Speech Enhancement • Double-Back to Exit Protection on MapsActivity |
+| **Offline GPX Recorder, Waypoint Importer &amp; Notes Vault** | [4 Features] • 100% Offline GPX Trip Recorder &amp; Coordinate Conversion Toolkit • Offline GPX Waypoint Importer with Direct Route Launch • On-Device Quick Waypoint Notes Vault (Pin/Fuel/Parking/Hazard/Favorite) • Local Offline Route &amp; Stop Notes Vault |
+| **Parked-Car Saver, Compass Radar &amp; Emergency SOS Suite** | [3 Features] • 100% Offline Parking Spot Saver &amp; Parking Meter Countdown Timer • Live Sensor-Driven Digital Compass &amp; Straight-Line Parked-Car Radar • 1-Tap Emergency SOS GPS Location &amp; Shareable Card |
+| **Privacy Vault: Biometric App Lock, Recents Shield &amp; Clean Share** | [5 Features] • Fail-Closed Biometric &amp; PIN App Lock (AuroraBackGuard API 33–38) • Recents Thumbnail &amp; Screenshot Privacy Shield • Tracking-Free Shared Maps Link Sanitizer (strips g_st, g_ep, utm_*, fbclid) • Short Maps Link Expander • Open External Map Links Toolkit |
+| **Update Prompt Guard, Play Installer Spoof &amp; Telemetry Hygiene** | [3 Features] • Clean-Room Play Store Installer Source Spoof (API 29–38 getInstallerPackageName &amp; getInstallSourceInfo) • In-App Update Prompt Guard • Strips AD_ID &amp; Advertising Telemetry Permissions From Manifest |
+| **VietMap Live &amp; WYN Non-Root Alert Widget Companion** | [2 Features] • 100% Non-Root AppWidgetHost Companion Bridge Reading VIETMAP LIVE / WYN Speed-Camera &amp; Speed-Limit Alerts onto Live GPS HUD • Scoped &lt;queries&gt; Package Visibility (Zero QUERY_ALL_PACKAGES) |
+| **Virtual GPS Mask &amp; Location Privacy Jitter Shield** | [2 Features] • Live Configurable Virtual GPS Coordinates &amp; Privacy Jitter Radius (50m–5km) • Clean-Room LocationManager.getLastKnownLocation Hook &amp; Live HUD Transform |
 
 ---
 
