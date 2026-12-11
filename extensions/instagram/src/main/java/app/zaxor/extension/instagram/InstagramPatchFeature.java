@@ -2239,10 +2239,10 @@ public enum InstagramPatchFeature {
     }
 
     public String localizedTitle() {
-        return InstagramI18n.t(titleVi, titleEn);
+        return InstagramI18n.featureTitle(id, titleVi, titleEn);
     }
 
     public String localizedDesc() {
-        return InstagramI18n.t(descVi, descEn);
+        return InstagramI18n.featureDescription(id, descVi, descEn);
     }
 }
