@@ -340,3 +340,71 @@ val mapsUpdateSpoofTelemetryHygieneSuitePatch = patch(
         markMapsPatched("installerSpoofPatched", "updateBypassPatched", "disableSurveysPatched")
     }
 }
+
+@Suppress("unused")
+val mapsDeclutterOledEngineSuitePatch = patch(
+    name = "Ad-Free Declutter, OLED True-Black & Compact Cards Engine",
+    description = "[5 Features] • 100% Clean-Room Multi-Language Sponsored/Ad Card Declutter (Zero Obfuscated Anchors) • RGB Luminance Classifier Converting Dark Gray Material Surfaces to Pure OLED #000000 • Hide Ask Maps / Gemini, Live View AR, Watermark & Explore Tabs via Dynamic Entry Names • Compact Rectangle Cards • Instant Restore on Toggle OFF",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_MAPS)
+    category(CATEGORY_DISPLAY)
+    dependsOn(mapsAuroraHubSuitePatch)
+    extendWith(EXTENSION_FILE)
+
+    execute {
+        ensureMapsLifecycleHooked()
+        markMapsPatched("declutterOledPatched", "hideAskMapsPatched", "hideLiveViewPatched", "hideWatermarkPatched")
+    }
+}
+
+@Suppress("unused")
+val mapsLocalVaultTimelineSuitePatch = patch(
+    name = "Local Saved Places, Home/Work Chips & Private Timeline",
+    description = "[4 Features] • 100% On-Device Offline Saved Places Vault (5 Lists, Up to 500 Pins, Zero Cloud / Zero Account) • 1-Tap Home & Work Navigation Shortcuts • Accent-Insensitive Local Label Search & GPX 1.1 Export • Opt-In Stay-Detection Private Timeline (>= 5 min within 80m, Never Leaves Device)",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_MAPS)
+    category(CATEGORY_COCKPIT)
+    dependsOn(mapsAuroraHubSuitePatch)
+    extendWith(EXTENSION_FILE)
+
+    execute {
+        ensureMapsLifecycleHooked()
+        markMapsPatched("localVaultPatched")
+    }
+}
+
+@Suppress("unused")
+val mapsSpeedCameraRadarSuitePatch = patch(
+    name = "Speed Camera Radar, Acoustic Chime & Road Alerts Hub",
+    description = "[4 Features] • O(1) Spatial-Grid Offline Speed Camera Radar (CSV Import up to 5,000 Nodes) • +/-45° Directional Bearing Cone Eliminating Opposite-Lane False Positives • Speed-Adaptive 300m/600m/900m Warning Horizon • Pure-Java Synthesized PCM Dual-Tone Acoustic Chime & Open Road-Alert Broadcast Receiver",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_MAPS)
+    category(CATEGORY_COCKPIT)
+    dependsOn(mapsAuroraHubSuitePatch)
+    extendWith(EXTENSION_FILE)
+
+    execute {
+        ensureMapsLifecycleHooked()
+        markMapsPatched("speedRadarPatched")
+    }
+}
+
+@Suppress("unused")
+val mapsPowerMediaProxySuitePatch = patch(
+    name = "OLED Power-Saver Cockpit, Universal Media, TTS & Proxy Kit",
+    description = "[5 Features] • Minimal Monochrome Pure-#000000 OLED Power-Saver Navigation Cockpit (Manual or Low-Battery Auto Trigger) • Closable Universal Media Control Bar (Controls Spotify, Morphe YT Music, Zing MP3, Poweramp via Standard AudioManager) • Android System Voice TTS Alert Announcer • Per-App HTTP/SOCKS5 Proxy Selector (Excluded From Exports) • ISO Map Region Override",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_MAPS)
+    category(CATEGORY_DISPLAY)
+    dependsOn(mapsAuroraHubSuitePatch)
+    extendWith(EXTENSION_FILE)
+
+    execute {
+        ensureMapsLifecycleHooked()
+        markMapsPatched("powerMediaProxyPatched")
+    }
+}

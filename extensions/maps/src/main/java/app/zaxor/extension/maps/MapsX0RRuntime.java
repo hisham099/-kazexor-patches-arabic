@@ -59,6 +59,8 @@ public final class MapsX0RRuntime {
         try {
             ZaxorMapsPrefs.refresh(app);
             MapsWindowSecurity.installLifecycle(app);
+            MapsSpeedCameraRadarEngine.registerAlertReceiver(app);
+            MapsNetworkAndRegionToolkit.applyProxySelector(app);
             ZaxorMapsPrefs.recordHit("runtime.app_create");
             app.registerActivityLifecycleCallbacks(new LifecycleCoordinator());
         } catch (Throwable ignored) {}
@@ -344,6 +346,10 @@ public final class MapsX0RRuntime {
                 MapsThermalShield.onActivityResume(activity);
                 MapsWaveVController.onActivityResume(activity);
                 MapsVietmapWidget.onForegroundResume(activity);
+                MapsUiDeclutterAndOledEngine.onActivityResume(activity);
+                MapsPowerSaverCockpitMode.syncOverlay(activity, null);
+                MapsMediaAndVoiceControlEngine.attachMediaBarIfEnabled(activity);
+                MapsMediaAndVoiceControlEngine.warmUpTts(activity);
                 attachFloatingPill(activity);
             } catch (Throwable ignored) {}
         }
@@ -362,6 +368,7 @@ public final class MapsX0RRuntime {
                 MapsDrivingGuard.onActivityPause(activity);
                 MapsThermalShield.onActivityPause(activity);
                 MapsVietmapWidget.onForegroundPause();
+                MapsUiDeclutterAndOledEngine.onActivityPause(activity);
             } catch (Throwable ignored) {}
         }
 
