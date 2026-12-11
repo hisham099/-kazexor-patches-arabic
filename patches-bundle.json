@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-11T06:08:08",
-  "description": "## [1.104.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.103.0...v1.104.0) (2026-12-11)\n\n### ✨ New Features\n\n* **maps:** add 6 clean-room Maps Pro engines and expand to 20 flagship suites ([e09b03d](https://github.com/k4z3x0r/kazexor-patches/commit/e09b03d2a2ef1a9ade6efa028798712d2e76e2d2))",
-  "download_url": "https://github.com/k4z3x0r/kazexor-patches/releases/download/v1.104.0/patches-1.104.0.mpp",
+  "created_at": "2026-12-11T06:57:16",
+  "description": "## [1.105.0-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.104.0...v1.105.0-dev.1) (2026-12-11)\n\n### ✨ New Features\n\n* fix Photos MicroG MDD (0 MB), Zalo [#75](https://github.com/k4z3x0r/kazexor-patches/issues/75)/[#77](https://github.com/k4z3x0r/kazexor-patches/issues/77)/[#78](https://github.com/k4z3x0r/kazexor-patches/issues/78) & recalled vault, Locket gallery upload, and clean-room Maps ([6e502c2](https://github.com/k4z3x0r/kazexor-patches/commit/6e502c2f1a997bbed33a97a76725134fcc32253a)), closes [#66](https://github.com/k4z3x0r/kazexor-patches/issues/66)",
+  "download_url": "https://github.com/k4z3x0r/kazexor-patches/releases/download/v1.105.0-dev.1/patches-1.105.0-dev.1.mpp",
   "signature_download_url": "",
-  "version": "1.104.0"
+  "version": "1.105.0-dev.1"
 }
