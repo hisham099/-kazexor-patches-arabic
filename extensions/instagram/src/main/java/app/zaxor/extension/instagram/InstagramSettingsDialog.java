@@ -107,6 +107,10 @@ public final class InstagramSettingsDialog {
         final AuroraTokens.AuroraPalette initPal = AuroraTokens.resolve(activity, true, initCfg, brandSpec(activity));
         final LinearLayout root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
+        // Apply a real Android RTL layout direction for Arabic instead of merely translating labels.
+        final boolean rtl = InstagramI18n.isArabic();
+        root.setLayoutDirection(rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        root.setTextDirection(rtl ? View.TEXT_DIRECTION_RTL : View.TEXT_DIRECTION_LTR);
         root.setBackground(AuroraGraphics.makeCanvasBackground(initPal));
         AuroraMotion.applySafeSystemBarInsets(root, 0, 0, 0, 680);
 
